@@ -245,10 +245,10 @@ export function mountPdfToMdTool(container) {
             <div data-md-output-card class="folioz-card hidden overflow-hidden">
               <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#DEE2E6] bg-surface px-4 py-3">
                 <div class="flex items-center gap-1.5" role="group" aria-label="Format tampilan teks">
-                  <button type="button" data-md-tab="md" aria-pressed="true" class="filter-tab min-h-[36px] px-3 py-1 text-xs">Markdown (.md)</button>
-                  <button type="button" data-md-tab="txt" aria-pressed="false" class="filter-tab min-h-[36px] px-3 py-1 text-xs">Teks Biasa (.txt)</button>
+                  <button type="button" data-md-tab="md" aria-pressed="true" class="filter-tab px-3 py-1.5 text-xs">Markdown (.md)</button>
+                  <button type="button" data-md-tab="txt" aria-pressed="false" class="filter-tab px-3 py-1.5 text-xs">Teks Biasa (.txt)</button>
                 </div>
-                <button type="button" data-md-copy class="btn-secondary min-h-[36px] px-3 py-1 text-xs">
+                <button type="button" data-md-copy class="btn-secondary px-3 py-1.5 text-xs">
                   <i data-lucide="copy" class="h-3.5 w-3.5" aria-hidden="true"></i>
                   <span>Salin Teks</span>
                 </button>

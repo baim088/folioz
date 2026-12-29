@@ -56,8 +56,8 @@ export function mountCompareTool(container) {
                 <p data-cmp2-sub class="font-mono-tech mt-0.5 text-xs text-muted"></p>
               </div>
               <div class="flex items-center gap-1.5" role="group" aria-label="Filter tampilan perbedaan">
-                <button type="button" data-diff-filter="all" aria-pressed="true" class="filter-tab min-h-[36px] px-3 py-1 text-xs">Semua Baris</button>
-                <button type="button" data-diff-filter="changes" aria-pressed="false" class="filter-tab min-h-[36px] px-3 py-1 text-xs">Hanya Perubahan</button>
+                <button type="button" data-diff-filter="all" aria-pressed="true" class="filter-tab px-3 py-1.5 text-xs">Semua Baris</button>
+                <button type="button" data-diff-filter="changes" aria-pressed="false" class="filter-tab px-3 py-1.5 text-xs">Hanya Perubahan</button>
               </div>
             </div>
 
@@ -187,7 +187,7 @@ export function mountCompareTool(container) {
           return `<div class="border-b border-[#E9ECEF] bg-[#EEF8F0] px-4 py-1 text-[#1E7E34]"><span class="mr-2 select-none font-bold">+</span>${escapeHtml(item.text)}</div>`;
         }
         if (item.type === "delete") {
-          return `<div class="border-b border-[#E9ECEF] bg-[#FDF2F2] px-4 py-1 text-[#DC3545]"><span class="mr-2 select-none font-bold">-</span>${escapeHtml(item.text)}</div>`;
+          return `<div class="border-b border-[#E9ECEF] bg-[#FDF2F2] px-4 py-1 text-[#B02A37]"><span class="mr-2 select-none font-bold">-</span>${escapeHtml(item.text)}</div>`;
         }
         return `<div class="border-b border-[#F1F3F5] px-4 py-1 text-muted"><span class="mr-2 select-none">&nbsp;</span>${escapeHtml(item.text)}</div>`;
       })
@@ -245,8 +245,8 @@ export function mountCompareTool(container) {
           <dd class="font-mono-tech font-semibold text-[#1E7E34]">${data.summary.added}</dd>
         </div>
         <div class="flex items-center justify-between rounded-sm border border-[#DC3545]/40 bg-[#FDF2F2] px-3 py-2">
-          <dt class="text-[#DC3545]">Baris Dihapus (-)</dt>
-          <dd class="font-mono-tech font-semibold text-[#DC3545]">${data.summary.removed}</dd>
+          <dt class="text-[#B02A37]">Baris Dihapus (-)</dt>
+          <dd class="font-mono-tech font-semibold text-[#B02A37]">${data.summary.removed}</dd>
         </div>
         <div class="flex items-center justify-between rounded-sm border border-[#DEE2E6] bg-subtle px-3 py-2">
           <dt class="text-muted">Baris Sama</dt>

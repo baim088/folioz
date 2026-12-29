@@ -102,7 +102,7 @@ export function mountCropTool(container) {
           <aside class="tool-config-panel folioz-card space-y-4 p-4 sm:p-5">
             <div class="flex items-center justify-between gap-2">
               <h2 class="text-base font-semibold text-ink">Area Potong (mm)</h2>
-              <button type="button" data-crop-reset class="btn-ghost min-h-[34px] px-2.5 py-1 text-xs">
+              <button type="button" data-crop-reset class="btn-ghost px-2.5 py-1 text-xs">
                 Reset 0 mm
               </button>
             </div>

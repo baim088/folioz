@@ -243,7 +243,7 @@ function mountSecurityTool(container, mode) {
                     data-toggle-pw
                     aria-pressed="false"
                     aria-label="Tampilkan kata sandi"
-                    class="btn-ghost absolute right-1 min-h-[38px] min-w-[38px] px-2"
+                    class="btn-ghost absolute right-0 min-h-[44px] min-w-[44px] px-2"
                   >
                     <i data-lucide="eye" class="h-4 w-4" aria-hidden="true"></i>
                   </button>

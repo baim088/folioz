@@ -65,9 +65,9 @@ function mountImageProcessBase(container, mode) {
         <div>
           <span class="field-label">Tingkat Kompresi</span>
           <div class="grid grid-cols-3 gap-2">
-            <button type="button" data-ip-preset="85" class="btn-secondary min-h-[38px] px-2 py-1.5 text-xs">Ringan</button>
-            <button type="button" data-ip-preset="72" class="btn-secondary min-h-[38px] px-2 py-1.5 text-xs">Seimbang</button>
-            <button type="button" data-ip-preset="50" class="btn-secondary min-h-[38px] px-2 py-1.5 text-xs">Maksimal</button>
+            <button type="button" data-ip-preset="85" class="btn-secondary px-2 py-1.5 text-xs">Ringan</button>
+            <button type="button" data-ip-preset="72" class="btn-secondary px-2 py-1.5 text-xs">Seimbang</button>
+            <button type="button" data-ip-preset="50" class="btn-secondary px-2 py-1.5 text-xs">Maksimal</button>
           </div>
         </div>
 
@@ -93,10 +93,10 @@ function mountImageProcessBase(container, mode) {
           <div>
             <span class="field-label">Skala Cepat</span>
             <div class="grid grid-cols-4 gap-1.5">
-              <button type="button" data-ip-scale="1" class="btn-secondary min-h-[36px] px-2 py-1 text-xs">Asli</button>
-              <button type="button" data-ip-scale="0.75" class="btn-secondary min-h-[36px] px-2 py-1 text-xs">75%</button>
-              <button type="button" data-ip-scale="0.5" class="btn-secondary min-h-[36px] px-2 py-1 text-xs">50%</button>
-              <button type="button" data-ip-scale="0.25" class="btn-secondary min-h-[36px] px-2 py-1 text-xs">25%</button>
+              <button type="button" data-ip-scale="1" class="btn-secondary px-2 py-1 text-xs">Asli</button>
+              <button type="button" data-ip-scale="0.75" class="btn-secondary px-2 py-1 text-xs">75%</button>
+              <button type="button" data-ip-scale="0.5" class="btn-secondary px-2 py-1 text-xs">50%</button>
+              <button type="button" data-ip-scale="0.25" class="btn-secondary px-2 py-1 text-xs">25%</button>
             </div>
           </div>
 
@@ -237,6 +237,8 @@ function mountImageProcessBase(container, mode) {
       filenameEl.textContent = activeImage.name;
       metaEl.textContent = `${dims.width} x ${dims.height} px | ${sourceFormat.toUpperCase()} | ${formatBytes(file.size)}`;
       imgEl.src = objectUrl;
+      imgEl.width = dims.width;
+      imgEl.height = dims.height;
 
       if (mode === "resize" && widthInput && heightInput) {
         widthInput.value = String(dims.width);
@@ -565,6 +567,8 @@ export function mountImageHdTool(container) {
       filenameEl.textContent = activeImage.name;
       metaEl.textContent = `${dims.width} x ${dims.height} px | ${formatBytes(file.size)}`;
       imgEl.src = objectUrl;
+      imgEl.width = dims.width;
+      imgEl.height = dims.height;
       updateEstimate();
 
       if (dims.width > 3840 || dims.height > 2160) {

@@ -53,9 +53,10 @@ export function mountWatermarkTool(container) {
         data-color-preset="${item.hex}"
         aria-label="Pilih warna ${item.label}"
         title="${item.label}"
-        class="h-8 w-8 rounded-sm border border-[#ADB5BD]"
-        style="background-color:${item.hex};"
-      ></button>
+        class="inline-flex h-11 w-11 items-center justify-center rounded-sm border border-[#DEE2E6] bg-surface p-1.5 hover:border-brand"
+      >
+        <span class="block h-full w-full rounded-sm border border-[#ADB5BD]" style="background-color:${item.hex};"></span>
+      </button>
     `
   ).join("");
 

@@ -292,6 +292,8 @@ export function mountImg2PdfTool(container) {
     paperEl.style.height = `${Math.round(boxH)}px`;
 
     paperImgEl.src = item.objectUrl;
+    paperImgEl.width = item.width;
+    paperImgEl.height = item.height;
     paperImgEl.style.width = `${(swapped ? dispH : dispW).toFixed(1)}px`;
     paperImgEl.style.height = `${(swapped ? dispW : dispH).toFixed(1)}px`;
     paperImgEl.style.transform = `rotate(${item.rotation}deg)`;

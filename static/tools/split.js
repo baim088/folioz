@@ -352,7 +352,7 @@ function mountPageActionTool(container, mode) {
 
     state.overlayEl.innerHTML = kept
       ? `<span class="font-mono-tech absolute right-2.5 top-2.5 rounded-sm border border-[#28A745] bg-[#EEF8F0]/95 px-2.5 py-1 text-xs font-medium text-[#1E7E34]">Dipertahankan</span>`
-      : `<div class="h-full w-full bg-[#DC3545]/10"><span class="font-mono-tech absolute right-2.5 top-2.5 rounded-sm border border-[#DC3545] bg-[#FDF2F2]/95 px-2.5 py-1 text-xs font-medium text-[#DC3545]">Akan dihapus</span></div>`;
+      : `<div class="h-full w-full bg-[#DC3545]/10"><span class="font-mono-tech absolute right-2.5 top-2.5 rounded-sm border border-[#DC3545] bg-[#FDF2F2]/95 px-2.5 py-1 text-xs font-medium text-[#B02A37]">Akan dihapus</span></div>`;
   }
 
   function updateValidation() {

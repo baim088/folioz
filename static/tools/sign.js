@@ -101,11 +101,11 @@ export function mountSignTool(container) {
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <label for="sign-pen-color" class="text-sm font-medium text-ink">Kanvas</label>
                 <div class="flex items-center gap-1.5">
-                  <select id="sign-pen-color" aria-label="Warna tinta" class="field-select min-h-[36px] w-auto py-1 text-xs">
+                  <select id="sign-pen-color" aria-label="Warna tinta" class="field-select w-auto py-1 text-xs">
                     <option value="#212529" selected>Hitam</option>
                     <option value="#004499">Biru</option>
                   </select>
-                  <select id="sign-pen-width" aria-label="Ketebalan goresan" class="field-select min-h-[36px] w-auto py-1 text-xs">
+                  <select id="sign-pen-width" aria-label="Ketebalan goresan" class="field-select w-auto py-1 text-xs">
                     <option value="1.8">Tipis</option>
                     <option value="2.8" selected>Sedang</option>
                     <option value="4.2">Tebal</option>
@@ -120,7 +120,7 @@ export function mountSignTool(container) {
               ></canvas>
               <div class="flex items-center justify-between gap-2">
                 <button type="button" data-sign-pad-clear class="btn-ghost text-xs">Bersihkan</button>
-                <button type="button" data-sign-pad-apply class="btn-secondary min-h-[38px] px-3 py-1.5 text-xs">Gunakan</button>
+                <button type="button" data-sign-pad-apply class="btn-secondary px-3 py-1.5 text-xs">Gunakan</button>
               </div>
             </div>
 
