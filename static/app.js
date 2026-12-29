@@ -1124,8 +1124,9 @@ export function createDropzone(container, options) {
       input.value = "";
     });
 
-    // In empty state, allow dropping files anywhere across the workspace view.
-    const dropTarget = !compact ? (document.getElementById("workspace-view") || area) : area;
+    // In empty state, accept drops across the full main area between navbar and footer.
+    const dropTarget = !compact ? (document.getElementById("main-content") || area) : area;
+    const highlightTarget = !compact ? dropTarget : area;
     let dragDepth = 0;
 
     const isFileDrag = (event) => Array.from(event.dataTransfer?.types || []).includes("Files");
@@ -1134,7 +1135,7 @@ export function createDropzone(container, options) {
       if (!isFileDrag(event)) return;
       event.preventDefault();
       dragDepth += 1;
-      area.classList.add("is-dragover");
+      highlightTarget.classList.add("is-dragover");
     };
 
     const onDragOver = (event) => {
@@ -1146,14 +1147,14 @@ export function createDropzone(container, options) {
     const onDragLeave = (event) => {
       if (!isFileDrag(event)) return;
       dragDepth = Math.max(0, dragDepth - 1);
-      if (dragDepth === 0) area.classList.remove("is-dragover");
+      if (dragDepth === 0) highlightTarget.classList.remove("is-dragover");
     };
 
     const onDrop = (event) => {
       if (!isFileDrag(event)) return;
       event.preventDefault();
       dragDepth = 0;
-      area.classList.remove("is-dragover");
+      highlightTarget.classList.remove("is-dragover");
       handleFileList(event.dataTransfer?.files);
     };
 
@@ -1163,6 +1164,7 @@ export function createDropzone(container, options) {
     dropTarget.addEventListener("drop", onDrop);
 
     unbindDropTarget = () => {
+      highlightTarget.classList.remove("is-dragover");
       dropTarget.removeEventListener("dragenter", onDragEnter);
       dropTarget.removeEventListener("dragover", onDragOver);
       dropTarget.removeEventListener("dragleave", onDragLeave);
