@@ -69,6 +69,38 @@ async def save_upload_pdf(upload: UploadFile, job_dir: Path, target_name: str = 
     return dest, sanitize_stem(filename), total_bytes
 
 
+ALLOWED_IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tif", ".tiff"}
+
+
+async def save_upload_image(upload: UploadFile, job_dir: Path, target_name: str = "input") -> tuple[Path, str, int]:
+    """Validate and stream an uploaded image into an isolated job directory inside tmp/."""
+    filename = upload.filename or ""
+    ext = Path(filename).suffix.lower()
+    content_type = (upload.content_type or "").lower()
+
+    if ext not in ALLOWED_IMAGE_EXTS and not content_type.startswith("image/"):
+        raise HTTPException(status_code=400, detail="File harus berupa gambar (JPG, PNG, atau WebP).")
+
+    safe_ext = ext if ext in ALLOWED_IMAGE_EXTS else ".png"
+    dest = job_dir / f"{target_name}{safe_ext}"
+    total_bytes = 0
+
+    with dest.open("wb") as out:
+        while True:
+            chunk = await upload.read(CHUNK_SIZE)
+            if not chunk:
+                break
+            total_bytes += len(chunk)
+            out.write(chunk)
+
+    await upload.close()
+
+    if total_bytes == 0:
+        raise HTTPException(status_code=400, detail="File gambar kosong.")
+
+    return dest, sanitize_stem(filename, "gambar"), total_bytes
+
+
 def cleanup_paths(*paths: Path | str) -> None:
     """Remove temporary files or directories safely for FastAPI BackgroundTasks."""
     resolved_tmp = ensure_tmp_dir().resolve()
