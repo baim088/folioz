@@ -15,7 +15,12 @@ import {
   mountPdfToMdTool,
   mountPdfToWordTool
 } from "/static/tools/pdf-convert.js";
-import { mountImageHdTool, mountImageProcessTool } from "/static/tools/image-tools.js";
+import {
+  mountCompressImageTool,
+  mountConvertImageTool,
+  mountImageHdTool,
+  mountResizeImageTool
+} from "/static/tools/image-tools.js";
 
 const PDFJS_WORKER_SRC = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
 
@@ -134,14 +139,24 @@ export const TOOL_REGISTRY = [
     mount: mountOrganizeTool
   },
   {
-    id: "image-process",
+    id: "compress-image",
     category: "Gambar",
-    name: "Resize & Compress Image",
-    icon: "sliders-horizontal",
+    name: "Compress Image",
+    icon: "minimize-2",
     iconTone: "bg-[#EEF8F0] text-[#1E7E34]",
-    description: "Ubah dimensi, kompres ukuran, dan konversi format gambar JPG, PNG, atau WebP.",
-    keywords: ["resize", "compress", "convert", "gambar", "jpg", "png", "webp", "paste"],
-    mount: mountImageProcessTool
+    description: "Perkecil ukuran file gambar JPG, PNG, atau WebP dengan kontrol kualitas dan pratinjau hasil.",
+    keywords: ["compress", "kompres", "kecilkan", "gambar", "jpg", "png", "webp", "paste"],
+    mount: mountCompressImageTool
+  },
+  {
+    id: "resize-image",
+    category: "Gambar",
+    name: "Resize Image",
+    icon: "scaling",
+    iconTone: "bg-[#EEF8F0] text-[#1E7E34]",
+    description: "Ubah lebar dan tinggi gambar secara presisi dalam piksel atau skala persentase.",
+    keywords: ["resize", "ukuran", "dimensi", "piksel", "skala", "gambar", "paste"],
+    mount: mountResizeImageTool
   },
   {
     id: "protect",
@@ -172,6 +187,16 @@ export const TOOL_REGISTRY = [
     description: "Tambahkan tanda air berupa teks atau logo pada halaman dokumen PDF.",
     keywords: ["watermark", "tanda air", "logo", "teks", "stempel", "pdf"],
     mount: mountWatermarkTool
+  },
+  {
+    id: "convert-image",
+    category: "Gambar",
+    name: "Convert Image",
+    icon: "repeat-2",
+    iconTone: "bg-[#EEF8F0] text-[#1E7E34]",
+    description: "Ubah format gambar antar JPG, PNG, dan WebP secara cepat tanpa mengubah resolusi.",
+    keywords: ["convert", "konversi", "format", "gambar", "jpg", "png", "webp", "paste"],
+    mount: mountConvertImageTool
   },
   {
     id: "page-numbers",
@@ -1366,8 +1391,6 @@ function renderNavigation() {
       `)
       .join("");
 
-    const isOtherToolActive = activeRoute !== "home" && !NAV_FEATURED_IDS.includes(activeRoute);
-
     topNav.innerHTML = `${featuredLinks}
       <button
         id="all-tools-trigger"
@@ -1376,7 +1399,6 @@ function renderNavigation() {
         aria-haspopup="true"
         aria-expanded="${String(megaMenuOpen)}"
         aria-controls="all-tools-dropdown"
-        ${activeRoute === "home" || isOtherToolActive ? 'aria-current="page"' : ""}
       >
         <span>Semua Alat</span>
         <i data-lucide="chevron-down" class="top-nav-chevron h-4 w-4" aria-hidden="true"></i>

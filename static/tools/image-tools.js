@@ -12,10 +12,128 @@ import {
   stripExtension
 } from "/static/app.js";
 
-export function mountImageProcessTool(container) {
+function detectImageFormat(file) {
+  const mime = (file?.type || "").toLowerCase();
+  const name = (file?.name || "").toLowerCase();
+  if (mime === "image/png" || name.endsWith(".png")) return "png";
+  if (mime === "image/webp" || name.endsWith(".webp")) return "webp";
+  return "jpg";
+}
+
+function getAlternativeFormat(currentFmt) {
+  if (currentFmt === "png") return "webp";
+  if (currentFmt === "webp") return "jpg";
+  return "png";
+}
+
+const IMAGE_TOOL_MODES = {
+  compress: {
+    heading: "Pengaturan Kompresi",
+    buttonLabel: "Kompres Gambar",
+    buttonIcon: "minimize-2",
+    suffix: "compressed",
+    processingLabel: "Mengompres gambar...",
+    successToast: "Gambar berhasil dikompres."
+  },
+  resize: {
+    heading: "Ukuran Gambar",
+    buttonLabel: "Ubah Ukuran Gambar",
+    buttonIcon: "scaling",
+    suffix: "resized",
+    processingLabel: "Mengubah ukuran gambar...",
+    successToast: "Ukuran gambar berhasil diubah."
+  },
+  convert: {
+    heading: "Konversi Format",
+    buttonLabel: "Konversi Gambar",
+    buttonIcon: "repeat-2",
+    suffix: "converted",
+    processingLabel: "Mengonversi format gambar...",
+    successToast: "Format gambar berhasil dikonversi."
+  }
+};
+
+function mountImageProcessBase(container, mode) {
+  const cfg = IMAGE_TOOL_MODES[mode];
   let activeImage = null;
   let resultUrl = null;
   let isProcessing = false;
+
+  const controlsHtml =
+    mode === "compress"
+      ? `
+        <div>
+          <span class="field-label">Tingkat Kompresi</span>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-ip-preset="85" class="btn-secondary min-h-[38px] px-2 py-1.5 text-xs">Ringan</button>
+            <button type="button" data-ip-preset="72" class="btn-secondary min-h-[38px] px-2 py-1.5 text-xs">Seimbang</button>
+            <button type="button" data-ip-preset="50" class="btn-secondary min-h-[38px] px-2 py-1.5 text-xs">Maksimal</button>
+          </div>
+        </div>
+
+        <div data-ip-quality-wrap>
+          <div class="mb-1.5 flex items-center justify-between">
+            <label for="ip-quality" class="text-sm font-medium text-ink">Kualitas</label>
+            <span data-ip-quality-val class="font-mono-tech text-xs text-muted">72%</span>
+          </div>
+          <input id="ip-quality" type="range" min="20" max="100" step="2" value="72" class="w-full accent-[#0066D6]">
+        </div>
+
+        <div>
+          <label for="ip-format" class="field-label">Format Output</label>
+          <select id="ip-format" class="field-select text-sm">
+            <option value="webp" selected>WebP (paling hemat)</option>
+            <option value="jpg">JPG (kompatibel luas)</option>
+            <option value="png">PNG (tanpa kompresi lossy)</option>
+          </select>
+        </div>
+      `
+      : mode === "resize"
+        ? `
+          <div>
+            <span class="field-label">Skala Cepat</span>
+            <div class="grid grid-cols-4 gap-1.5">
+              <button type="button" data-ip-scale="1" class="btn-secondary min-h-[36px] px-2 py-1 text-xs">Asli</button>
+              <button type="button" data-ip-scale="0.75" class="btn-secondary min-h-[36px] px-2 py-1 text-xs">75%</button>
+              <button type="button" data-ip-scale="0.5" class="btn-secondary min-h-[36px] px-2 py-1 text-xs">50%</button>
+              <button type="button" data-ip-scale="0.25" class="btn-secondary min-h-[36px] px-2 py-1 text-xs">25%</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="ip-width" class="field-label">Lebar (px)</label>
+              <input id="ip-width" type="number" min="1" max="10000" placeholder="Asli" class="field-input font-mono-tech text-sm">
+            </div>
+            <div>
+              <label for="ip-height" class="field-label">Tinggi (px)</label>
+              <input id="ip-height" type="number" min="1" max="10000" placeholder="Asli" class="field-input font-mono-tech text-sm">
+            </div>
+          </div>
+
+          <label class="inline-flex min-h-[44px] items-center gap-2.5 text-sm text-ink">
+            <input id="ip-keep-aspect" type="checkbox" checked class="h-4 w-4 accent-[#0066D6]">
+            <span>Pertahankan rasio aspek</span>
+          </label>
+        `
+        : `
+          <div>
+            <label for="ip-format" class="field-label">Format Tujuan</label>
+            <select id="ip-format" class="field-select text-sm">
+              <option value="webp">WebP (ringan dan modern)</option>
+              <option value="jpg">JPG (foto dan web)</option>
+              <option value="png">PNG (mendukung transparansi)</option>
+            </select>
+          </div>
+
+          <div data-ip-quality-wrap>
+            <div class="mb-1.5 flex items-center justify-between">
+              <label for="ip-quality" class="text-sm font-medium text-ink">Kualitas Output</label>
+              <span data-ip-quality-val class="font-mono-tech text-xs text-muted">90%</span>
+            </div>
+            <input id="ip-quality" type="range" min="20" max="100" step="5" value="90" class="w-full accent-[#0066D6]">
+          </div>
+        `;
 
   container.innerHTML = `
     <div class="space-y-5">
@@ -43,45 +161,12 @@ export function mountImageProcessTool(container) {
           </div>
 
           <aside class="tool-config-panel folioz-card space-y-4 p-4 sm:p-5">
-            <h2 class="text-base font-semibold text-ink">Pengaturan Gambar</h2>
-
-            <div>
-              <label for="ip-format" class="field-label">Format Output</label>
-              <select id="ip-format" class="field-select text-sm">
-                <option value="webp" selected>WebP (paling hemat)</option>
-                <option value="jpg">JPG (kompatibel luas)</option>
-                <option value="png">PNG (tanpa kompresi lossy)</option>
-              </select>
-            </div>
-
-            <div data-ip-quality-wrap>
-              <div class="mb-1.5 flex items-center justify-between">
-                <label for="ip-quality" class="text-sm font-medium text-ink">Kualitas</label>
-                <span data-ip-quality-val class="font-mono-tech text-xs text-muted">85%</span>
-              </div>
-              <input id="ip-quality" type="range" min="20" max="100" step="5" value="85" class="w-full accent-[#0066D6]">
-            </div>
-
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label for="ip-width" class="field-label">Lebar (px)</label>
-                <input id="ip-width" type="number" min="1" max="10000" placeholder="Asli" class="field-input font-mono-tech text-sm">
-              </div>
-              <div>
-                <label for="ip-height" class="field-label">Tinggi (px)</label>
-                <input id="ip-height" type="number" min="1" max="10000" placeholder="Asli" class="field-input font-mono-tech text-sm">
-              </div>
-            </div>
-
-            <label class="inline-flex min-h-[44px] items-center gap-2.5 text-sm text-ink">
-              <input id="ip-keep-aspect" type="checkbox" checked class="h-4 w-4 accent-[#0066D6]">
-              <span>Pertahankan rasio aspek</span>
-            </label>
-
+            <h2 class="text-base font-semibold text-ink">${cfg.heading}</h2>
+            ${controlsHtml}
             <div class="border-t border-[#DEE2E6] pt-4">
               <button type="button" data-ip-run class="btn-primary w-full">
-                <i data-lucide="sliders-horizontal" class="h-4 w-4" aria-hidden="true"></i>
-                <span>Proses Gambar</span>
+                <i data-lucide="${cfg.buttonIcon}" class="h-4 w-4" aria-hidden="true"></i>
+                <span>${cfg.buttonLabel}</span>
               </button>
             </div>
           </aside>
@@ -123,6 +208,11 @@ export function mountImageProcessTool(container) {
     resultUrl = null;
   }
 
+  function syncQualityVisibility() {
+    if (!formatSelect || !qualityWrap) return;
+    qualityWrap.classList.toggle("hidden", formatSelect.value === "png");
+  }
+
   async function handleImageSelected(files) {
     const file = files[0];
     if (!file) return;
@@ -133,20 +223,30 @@ export function mountImageProcessTool(container) {
     try {
       const dims = await loadImageElement(objectUrl);
       clearUrls();
+      const sourceFormat = detectImageFormat(file);
       activeImage = {
         file,
         name: file.name || "gambar.png",
         size: file.size,
         width: dims.width,
         height: dims.height,
+        format: sourceFormat,
         objectUrl
       };
 
       filenameEl.textContent = activeImage.name;
-      metaEl.textContent = `${dims.width} x ${dims.height} px | ${formatBytes(file.size)}`;
+      metaEl.textContent = `${dims.width} x ${dims.height} px | ${sourceFormat.toUpperCase()} | ${formatBytes(file.size)}`;
       imgEl.src = objectUrl;
-      widthInput.value = String(dims.width);
-      heightInput.value = String(dims.height);
+
+      if (mode === "resize" && widthInput && heightInput) {
+        widthInput.value = String(dims.width);
+        heightInput.value = String(dims.height);
+      } else if (mode === "convert" && formatSelect) {
+        formatSelect.value = getAlternativeFormat(sourceFormat);
+        syncQualityVisibility();
+      } else if (mode === "compress") {
+        syncQualityVisibility();
+      }
 
       dzEl.classList.add("hidden");
       workspaceEl.classList.remove("hidden");
@@ -175,15 +275,20 @@ export function mountImageProcessTool(container) {
     });
 
     try {
+      const targetFormat = mode === "resize" ? activeImage.format : formatSelect.value;
+      const targetQuality = mode === "resize" ? "92" : qualityInput.value;
+
       const form = new FormData();
       form.append("file", activeImage.file);
-      form.append("format", formatSelect.value);
-      form.append("quality", qualityInput.value);
-      form.append("keep_aspect", String(keepAspectInput.checked));
-      if (widthInput.value) form.append("width", widthInput.value);
-      if (heightInput.value) form.append("height", heightInput.value);
+      form.append("format", targetFormat);
+      form.append("quality", targetQuality);
+      form.append("keep_aspect", String(keepAspectInput ? keepAspectInput.checked : true));
+      if (mode === "resize") {
+        if (widthInput.value) form.append("width", widthInput.value);
+        if (heightInput.value) form.append("height", heightInput.value);
+      }
 
-      const fallbackName = `${stripExtension(activeImage.name)}-processed.${formatSelect.value}`;
+      const fallbackName = `${stripExtension(activeImage.name)}-${cfg.suffix}.${targetFormat}`;
       const { blob, filename, headers } = await postFormForFile("/api/image/process", form, fallbackName, {
         onUploadProgress: ({ loaded, total, percent }) => {
           renderProgressPanel(progressEl, {
@@ -194,7 +299,7 @@ export function mountImageProcessTool(container) {
         },
         onProcessing: () => {
           renderProgressPanel(progressEl, {
-            label: "Memproses gambar...",
+            label: cfg.processingLabel,
             detail: activeImage.name
           });
         }
@@ -209,12 +314,21 @@ export function mountImageProcessTool(container) {
       if (resultUrl) URL.revokeObjectURL(resultUrl);
       resultUrl = URL.createObjectURL(blob);
       imgEl.src = resultUrl;
-      metaEl.textContent = `Hasil: ${outW} x ${outH} px | ${formatBytes(outSize)}`;
+      metaEl.textContent = `Hasil: ${outW} x ${outH} px | ${targetFormat.toUpperCase()} | ${formatBytes(outSize)}`;
+
+      const resultTitle =
+        mode === "compress" && Number(diffPct) > 0
+          ? `Gambar dikompres (hemat ${diffPct}%)`
+          : mode === "resize"
+            ? `Ukuran gambar diubah ke ${outW} x ${outH} px`
+            : mode === "convert"
+              ? `Gambar dikonversi ke ${targetFormat.toUpperCase()}`
+              : "Gambar berhasil diproses";
 
       renderProgressPanel(progressEl, null);
       renderResultPanel(resultEl, {
-        title: Number(diffPct) > 0 ? `Gambar diproses (hemat ${diffPct}%)` : "Gambar berhasil diproses",
-        subtitle: `Resolusi akhir ${outW} x ${outH} px (${formatSelect.value.toUpperCase()}).`,
+        title: resultTitle,
+        subtitle: `Resolusi akhir ${outW} x ${outH} px (${targetFormat.toUpperCase()}).`,
         metaItems: [
           { label: "Ukuran Sebelum", value: formatBytes(origSize) },
           { label: "Ukuran Sesudah", value: formatBytes(outSize) },
@@ -226,7 +340,7 @@ export function mountImageProcessTool(container) {
       });
 
       downloadBlob(blob, filename);
-      showToast("Gambar berhasil diproses.", "success");
+      showToast(cfg.successToast, "success");
     } catch (err) {
       renderProgressPanel(progressEl, null);
       renderStatusBanner(errorEl, {
@@ -252,22 +366,39 @@ export function mountImageProcessTool(container) {
     renderResultPanel(resultEl, null);
   }
 
-  formatSelect.addEventListener("change", () => {
-    qualityWrap.classList.toggle("hidden", formatSelect.value === "png");
+  formatSelect?.addEventListener("change", syncQualityVisibility);
+
+  qualityInput?.addEventListener("input", () => {
+    if (qualityVal) qualityVal.textContent = `${qualityInput.value}%`;
   });
 
-  qualityInput.addEventListener("input", () => {
-    qualityVal.textContent = `${qualityInput.value}%`;
+  container.querySelectorAll("[data-ip-preset]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const val = btn.getAttribute("data-ip-preset");
+      if (qualityInput && val) {
+        qualityInput.value = val;
+        if (qualityVal) qualityVal.textContent = `${val}%`;
+      }
+    });
   });
 
-  widthInput.addEventListener("input", () => {
-    if (!activeImage || !keepAspectInput.checked) return;
+  container.querySelectorAll("[data-ip-scale]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (!activeImage || !widthInput || !heightInput) return;
+      const factor = Number(btn.getAttribute("data-ip-scale")) || 1;
+      widthInput.value = String(Math.max(1, Math.round(activeImage.width * factor)));
+      heightInput.value = String(Math.max(1, Math.round(activeImage.height * factor)));
+    });
+  });
+
+  widthInput?.addEventListener("input", () => {
+    if (!activeImage || !keepAspectInput?.checked) return;
     const w = Number(widthInput.value);
     if (w > 0) heightInput.value = String(Math.max(1, Math.round((w / activeImage.width) * activeImage.height)));
   });
 
-  heightInput.addEventListener("input", () => {
-    if (!activeImage || !keepAspectInput.checked) return;
+  heightInput?.addEventListener("input", () => {
+    if (!activeImage || !keepAspectInput?.checked) return;
     const h = Number(heightInput.value);
     if (h > 0) widthInput.value = String(Math.max(1, Math.round((h / activeImage.height) * activeImage.width)));
   });
@@ -280,6 +411,18 @@ export function mountImageProcessTool(container) {
     clearUrls();
     activeImage = null;
   };
+}
+
+export function mountCompressImageTool(container) {
+  return mountImageProcessBase(container, "compress");
+}
+
+export function mountResizeImageTool(container) {
+  return mountImageProcessBase(container, "resize");
+}
+
+export function mountConvertImageTool(container) {
+  return mountImageProcessBase(container, "convert");
 }
 
 export function mountImageHdTool(container) {
