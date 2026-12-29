@@ -747,6 +747,7 @@ export function createPdfPreviewStage(container, config) {
   let cachedBytes = null;
   let currentPage = 1;
   let totalPages = 1;
+  let lastPageInfo = null;
   let renderToken = 0;
   let destroyed = false;
 
@@ -759,7 +760,7 @@ export function createPdfPreviewStage(container, config) {
 
   if (!container || !config) {
     if (container) container.innerHTML = "";
-    return { destroy: () => {} };
+    return { destroy: () => {}, getState: () => null, goToPage: () => {} };
   }
 
   const locked = Boolean(config.locked);
@@ -804,12 +805,15 @@ export function createPdfPreviewStage(container, config) {
           </div>
         ` : `
           <div data-stage-skel class="skeleton-shimmer h-[360px] w-[260px]"></div>
-          <img
-            data-stage-img
-            src=""
-            alt="Pratinjau halaman dokumen ${escapeHtml(config.filename)}"
-            class="hidden max-h-[520px] w-auto max-w-full rounded-sm border border-[#ADB5BD] bg-surface shadow-[0_2px_8px_rgba(0,0,0,0.06)]"
-          >
+          <div data-stage-frame class="relative hidden max-w-full overflow-hidden rounded-sm border border-[#ADB5BD] bg-surface shadow-[0_2px_8px_rgba(0,0,0,0.06)]">
+            <img
+              data-stage-img
+              src=""
+              alt="Pratinjau halaman dokumen ${escapeHtml(config.filename)}"
+              class="block max-h-[520px] w-auto max-w-full select-none"
+            >
+            <div data-stage-overlay class="pointer-events-none absolute inset-0 overflow-hidden"></div>
+          </div>
           <div data-stage-fallback class="hidden max-w-xs text-center">
             <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-sm border border-[#DEE2E6] bg-surface text-muted-neutral">
               <i data-lucide="file-text" class="h-6 w-6" aria-hidden="true"></i>
@@ -832,14 +836,35 @@ export function createPdfPreviewStage(container, config) {
   const nextBtn = container.querySelector("[data-stage-next]");
   const pageLabel = container.querySelector("[data-stage-page-label]");
   const skelEl = container.querySelector("[data-stage-skel]");
+  const frameEl = container.querySelector("[data-stage-frame]");
   const imgEl = container.querySelector("[data-stage-img]");
+  const overlayEl = container.querySelector("[data-stage-overlay]");
   const fallbackEl = container.querySelector("[data-stage-fallback]");
+
+  function buildState() {
+    if (!lastPageInfo || !overlayEl || !imgEl) return null;
+    return {
+      ...lastPageInfo,
+      overlayEl,
+      imgEl,
+      displayWidth: imgEl.clientWidth || lastPageInfo.width,
+      displayHeight: imgEl.clientHeight || lastPageInfo.height
+    };
+  }
+
+  function notifyRendered() {
+    if (destroyed || typeof config.onPageRendered !== "function") return;
+    const state = buildState();
+    if (state) config.onPageRendered(state);
+  }
+
+  const handleResize = () => notifyRendered();
 
   async function renderPage(pageNum) {
     if (destroyed || locked || !config.source) return;
     const token = ++renderToken;
     skelEl?.classList.remove("hidden");
-    imgEl?.classList.add("hidden");
+    frameEl?.classList.add("hidden");
     fallbackEl?.classList.add("hidden");
 
     try {
@@ -858,12 +883,14 @@ export function createPdfPreviewStage(container, config) {
       currentUrl = result.url;
       currentPage = result.pageNum;
       totalPages = result.pageCount;
+      lastPageInfo = result;
 
-      if (imgEl) {
+      if (imgEl && frameEl) {
+        imgEl.onload = () => notifyRendered();
         imgEl.src = result.url;
         imgEl.width = result.width;
         imgEl.height = result.height;
-        imgEl.classList.remove("hidden");
+        frameEl.classList.remove("hidden");
       }
       skelEl?.classList.add("hidden");
 
@@ -874,6 +901,8 @@ export function createPdfPreviewStage(container, config) {
         prevBtn.disabled = currentPage <= 1;
         nextBtn.disabled = currentPage >= totalPages;
       }
+
+      window.requestAnimationFrame(notifyRendered);
     } catch {
       if (destroyed || token !== renderToken || !container.isConnected) return;
       skelEl?.classList.add("hidden");
@@ -888,16 +917,20 @@ export function createPdfPreviewStage(container, config) {
     nextBtn?.addEventListener("click", () => {
       if (currentPage < totalPages) renderPage(currentPage + 1);
     });
+    window.addEventListener("resize", handleResize);
     renderPage(1);
   }
 
   return {
     goToPage: renderPage,
+    getState: buildState,
     destroy() {
       destroyed = true;
       renderToken += 1;
+      window.removeEventListener("resize", handleResize);
       revokeCurrent();
       cachedBytes = null;
+      lastPageInfo = null;
       container.innerHTML = "";
     }
   };
