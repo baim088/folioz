@@ -93,7 +93,7 @@ export function mountSignTool(container) {
             </fieldset>
 
             <div data-sign-upload-box>
-              <label for="sign-file-input" class="field-label">File tanda tangan (PNG transparan)</label>
+              <label for="sign-file-input" class="field-label">File gambar tanda tangan</label>
               <input id="sign-file-input" type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" class="field-input text-sm">
             </div>
 
@@ -169,7 +169,7 @@ export function mountSignTool(container) {
             <div class="border-t border-[#DEE2E6] pt-4">
               <button type="button" data-sign-run class="btn-primary w-full" disabled>
                 <i data-lucide="pen-tool" class="h-4 w-4" aria-hidden="true"></i>
-                <span>Simpan PDF Bertanda Tangan</span>
+                <span>Simpan PDF</span>
               </button>
             </div>
           </aside>
@@ -287,8 +287,8 @@ export function mountSignTool(container) {
       skeletonEl.classList.add("hidden");
       renderStatusBanner(errorEl, {
         type: "error",
-        title: "Gagal memuat pratinjau halaman",
-        detail: "Pastikan dokumen PDF tidak terkunci atau rusak.",
+        title: "Gagal menampilkan pratinjau",
+        detail: "Pastikan file PDF tidak terkunci kata sandi atau rusak.",
         dismissible: true
       });
     }
@@ -323,8 +323,8 @@ export function mountSignTool(container) {
     } catch {
       renderStatusBanner(errorEl, {
         type: "error",
-        title: "Gagal membuka PDF",
-        detail: "File PDF mungkin terkunci kata sandi atau rusak.",
+        title: "Gagal membuka file PDF",
+        detail: "Pastikan file PDF tidak terkunci kata sandi atau rusak.",
         dismissible: true
       });
     }
@@ -371,7 +371,7 @@ export function mountSignTool(container) {
 
   padApplyBtn.addEventListener("click", async () => {
     if (!hasDrawnStroke) {
-      renderStatusBanner(errorEl, { type: "warning", title: "Kanvas masih kosong", detail: "Goreskan tanda tangan terlebih dahulu di kotak kanvas.", dismissible: true });
+      renderStatusBanner(errorEl, { type: "warning", title: "Kanvas masih kosong", detail: "Buat tanda tangan di kotak kanvas terlebih dahulu.", dismissible: true });
       return;
     }
 
@@ -485,7 +485,7 @@ export function mountSignTool(container) {
     runBtn.disabled = true;
     renderStatusBanner(errorEl, null);
     renderResultPanel(resultEl, null);
-    renderProgressPanel(progressEl, { label: "Menempelkan tanda tangan ke PDF...", percent: 55 });
+    renderProgressPanel(progressEl, { label: "Menambahkan tanda tangan...", percent: 55 });
 
     try {
       const { PDFDocument } = ensurePdfLib();
@@ -515,26 +515,26 @@ export function mountSignTool(container) {
 
       renderProgressPanel(progressEl, null);
       renderResultPanel(resultEl, {
-        title: "Tanda tangan berhasil dibubuhkan",
+        title: "Tanda tangan berhasil ditambahkan",
         subtitle: `File ${filename} siap diunduh.`,
         metaItems: [
-          { label: "Halaman Ditandatangani", value: signedLabel },
+          { label: "Halaman", value: signedLabel },
           { label: "Total Halaman", value: `${activeFile.pageCount} hal` },
           { label: "Ukuran Hasil", value: formatBytes(blob.size) }
         ],
-        downloadLabel: "Unduh PDF Hasil",
+        downloadLabel: "Unduh PDF",
         onDownload: () => downloadBlob(blob, filename),
         onReset: resetAll
       });
 
       downloadBlob(blob, filename);
-      showToast("PDF bertanda tangan siap digunakan.", "success");
+      showToast("Tanda tangan berhasil ditambahkan.", "success");
     } catch (err) {
       renderProgressPanel(progressEl, null);
       renderStatusBanner(errorEl, {
         type: "error",
-        title: "Gagal menandatangani PDF",
-        detail: err?.message || "Terjadi kesalahan saat menempelkan tanda tangan.",
+        title: "Gagal menambahkan tanda tangan",
+        detail: err?.message || "Terjadi kendala saat menambahkan tanda tangan.",
         dismissible: true
       });
     } finally {

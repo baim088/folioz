@@ -117,7 +117,7 @@ export function mountImg2PdfTool(container) {
                 value="10"
                 class="field-input font-mono-tech text-sm"
               >
-              <p class="mt-1 text-xs text-muted">Rentang 0 sampai 50 mm. Gunakan 0 untuk penuh tanpa tepi.</p>
+              <p class="mt-1 text-xs text-muted">Isi 0 jika ingin gambar memenuhi halaman tanpa tepi.</p>
             </div>
 
             <div>
@@ -174,7 +174,7 @@ export function mountImg2PdfTool(container) {
     enablePaste: true,
     buttonLabel: "Pilih Gambar",
     validateFile: isImageFile,
-    onError: (msg) => renderStatusBanner(errorEl, { type: "error", title: "Format gambar tidak didukung", detail: msg, dismissible: true }),
+    onError: (msg) => renderStatusBanner(errorEl, { type: "error", title: "File ditolak", detail: msg, dismissible: true }),
     onFiles: handleAddImages
   });
 
@@ -211,8 +211,8 @@ export function mountImg2PdfTool(container) {
     if (failed.length > 0) {
       renderStatusBanner(errorEl, {
         type: "error",
-        title: "Sebagian gambar gagal dibaca",
-        detail: `Tidak dapat memuat: ${failed.join(", ")}.`,
+        title: "Sebagian gambar gagal dibuka",
+        detail: `File berikut tidak dapat dibaca: ${failed.join(", ")}.`,
         dismissible: true
       });
     }
@@ -472,27 +472,27 @@ export function mountImg2PdfTool(container) {
         });
       }
 
-      renderProgressPanel(progressEl, { label: "Menyusun dokumen PDF...", percent: 96 });
+      renderProgressPanel(progressEl, { label: "Menyimpan file PDF...", percent: 96 });
       const pdfBytes = await pdfDoc.save();
       const blob = new Blob([pdfBytes], { type: "application/pdf" });
       const filename = sanitizeFilename(outputNameInput.value, "folioz-images.pdf", ".pdf");
 
       renderProgressPanel(progressEl, null);
       renderResultPanel(resultEl, {
-        title: "Gambar berhasil dikonversi ke PDF",
+        title: "PDF berhasil dibuat",
         subtitle: `File ${filename} siap diunduh.`,
         metaItems: [
           { label: "Total Halaman", value: `${images.length} hal` },
           { label: "Ukuran Halaman", value: sizeMode.toUpperCase() },
           { label: "Ukuran Hasil", value: formatBytes(blob.size) }
         ],
-        downloadLabel: "Unduh PDF Hasil",
+        downloadLabel: "Unduh PDF",
         onDownload: () => downloadBlob(blob, filename),
         onReset: resetAll
       });
 
       downloadBlob(blob, filename);
-      showToast("Konversi Image to PDF selesai.", "success");
+      showToast("File PDF berhasil dibuat.", "success");
     } catch (err) {
       renderProgressPanel(progressEl, null);
       renderStatusBanner(errorEl, {

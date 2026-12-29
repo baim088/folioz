@@ -82,9 +82,9 @@ function mountImageProcessBase(container, mode) {
         <div>
           <label for="ip-format" class="field-label">Format Output</label>
           <select id="ip-format" class="field-select text-sm">
-            <option value="webp" selected>WebP (paling hemat)</option>
-            <option value="jpg">JPG (kompatibel luas)</option>
-            <option value="png">PNG (tanpa kompresi lossy)</option>
+            <option value="webp" selected>WebP (ukuran paling kecil)</option>
+            <option value="jpg">JPG (cocok untuk foto)</option>
+            <option value="png">PNG (kualitas lebih tajam)</option>
           </select>
         </div>
       `
@@ -113,16 +113,16 @@ function mountImageProcessBase(container, mode) {
 
           <label class="inline-flex min-h-[44px] items-center gap-2.5 text-sm text-ink">
             <input id="ip-keep-aspect" type="checkbox" checked class="h-4 w-4 accent-[#0066D6]">
-            <span>Pertahankan rasio aspek</span>
+            <span>Jaga proporsi gambar</span>
           </label>
         `
         : `
           <div>
             <label for="ip-format" class="field-label">Format Tujuan</label>
             <select id="ip-format" class="field-select text-sm">
-              <option value="webp">WebP (ringan dan modern)</option>
-              <option value="jpg">JPG (foto dan web)</option>
-              <option value="png">PNG (mendukung transparansi)</option>
+              <option value="webp">WebP (ukuran lebih kecil)</option>
+              <option value="jpg">JPG (cocok untuk foto)</option>
+              <option value="png">PNG (mendukung latar transparan)</option>
             </select>
           </div>
 
@@ -334,7 +334,7 @@ function mountImageProcessBase(container, mode) {
           { label: "Ukuran Sesudah", value: formatBytes(outSize) },
           { label: "Dimensi Akhir", value: `${outW} x ${outH} px` }
         ],
-        downloadLabel: "Unduh Gambar Hasil",
+        downloadLabel: "Unduh Gambar",
         onDownload: () => downloadBlob(blob, filename),
         onReset: resetAll
       });
@@ -514,8 +514,8 @@ export function mountImageHdTool(container) {
       if (payload && payload.realesrgan_available === false) {
         renderStatusBanner(statusEl, {
           type: "warning",
-          title: "Engine Image HD belum terpasang",
-          detail: "Letakkan realesrgan-ncnn-vulkan.exe beserta folder models/ ke direktori bin/realesrgan/ agar fitur ini dapat dijalankan."
+          title: "Fitur Image HD belum siap",
+          detail: "Letakkan file realesrgan-ncnn-vulkan.exe beserta folder models/ ke folder bin/realesrgan/ agar fitur ini dapat digunakan."
         });
       }
     })
@@ -570,8 +570,8 @@ export function mountImageHdTool(container) {
       if (dims.width > 3840 || dims.height > 2160) {
         renderStatusBanner(errorEl, {
           type: "warning",
-          title: "Resolusi gambar sudah di atas 4K",
-          detail: "Proses upscaling pada gambar sangat besar membutuhkan memori lebih tinggi dan waktu lebih lama.",
+          title: "Resolusi gambar sudah sangat tinggi",
+          detail: "Memperbesar gambar di atas 4K memerlukan memori lebih besar dan waktu proses lebih lama.",
           dismissible: true
         });
       }
@@ -621,7 +621,7 @@ export function mountImageHdTool(container) {
         onProcessing: () => {
           renderProgressPanel(progressEl, {
             label: `Meningkatkan resolusi gambar ${scale}x...`,
-            detail: "Proses ini membutuhkan beberapa detik tergantung ukuran gambar"
+            detail: "Proses ini memerlukan beberapa detik tergantung ukuran gambar."
           });
         }
       });
@@ -642,19 +642,19 @@ export function mountImageHdTool(container) {
           { label: "Resolusi Akhir", value: `${outW} x ${outH} px` },
           { label: "Ukuran Hasil", value: formatBytes(blob.size) }
         ],
-        downloadLabel: "Unduh PNG HD",
+        downloadLabel: "Unduh Gambar HD",
         onDownload: () => downloadBlob(blob, filename),
         onReset: resetAll
       });
 
       downloadBlob(blob, filename);
-      showToast("Peningkatan resolusi gambar selesai.", "success");
+      showToast("Resolusi gambar berhasil ditingkatkan.", "success");
     } catch (err) {
       renderProgressPanel(progressEl, null);
       renderStatusBanner(errorEl, {
         type: "error",
-        title: "Image HD gagal diproses",
-        detail: err?.message || "Pastikan binary realesrgan-ncnn-vulkan sudah tersedia.",
+        title: "Gagal memproses Image HD",
+        detail: err?.message || "Pastikan file realesrgan-ncnn-vulkan sudah tersedia di folder bin/realesrgan/.",
         dismissible: true
       });
     } finally {

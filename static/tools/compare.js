@@ -25,13 +25,13 @@ export function mountCompareTool(container) {
       <div data-cmp2-picker class="mx-auto max-w-3xl space-y-5 pt-2">
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div data-slot="a" class="folioz-card p-5">
-            <p class="text-xs font-semibold uppercase tracking-wide text-muted">Dokumen Pertama (Asli)</p>
+            <p class="text-xs font-semibold uppercase tracking-wide text-muted">File Pertama (Asli)</p>
             <input id="cmp-file-a" type="file" accept=".pdf,application/pdf" class="sr-only">
             <div data-slot-a-body class="mt-3"></div>
           </div>
 
           <div data-slot="b" class="folioz-card p-5">
-            <p class="text-xs font-semibold uppercase tracking-wide text-muted">Dokumen Kedua (Pembanding)</p>
+            <p class="text-xs font-semibold uppercase tracking-wide text-muted">File Kedua (Pembanding)</p>
             <input id="cmp-file-b" type="file" accept=".pdf,application/pdf" class="sr-only">
             <div data-slot-b-body class="mt-3"></div>
           </div>
@@ -40,7 +40,7 @@ export function mountCompareTool(container) {
         <div class="flex justify-center">
           <button type="button" data-cmp2-run class="btn-primary dropzone-cta" disabled>
             <i data-lucide="git-compare-arrows" class="h-4 w-4" aria-hidden="true"></i>
-            <span>Bandingkan Kedua PDF</span>
+            <span>Bandingkan PDF</span>
           </button>
         </div>
       </div>
@@ -55,7 +55,7 @@ export function mountCompareTool(container) {
                 <p data-cmp2-names class="truncate text-sm font-semibold text-ink"></p>
                 <p data-cmp2-sub class="font-mono-tech mt-0.5 text-xs text-muted"></p>
               </div>
-              <div class="flex items-center gap-1.5" role="group" aria-label="Filter tampilan diff">
+              <div class="flex items-center gap-1.5" role="group" aria-label="Filter tampilan perbedaan">
                 <button type="button" data-diff-filter="all" aria-pressed="true" class="filter-tab min-h-[36px] px-3 py-1 text-xs">Semua Baris</button>
                 <button type="button" data-diff-filter="changes" aria-pressed="false" class="filter-tab min-h-[36px] px-3 py-1 text-xs">Hanya Perubahan</button>
               </div>
@@ -71,7 +71,7 @@ export function mountCompareTool(container) {
             <div class="border-t border-[#DEE2E6] pt-4">
               <button type="button" data-cmp2-reset class="btn-secondary w-full">
                 <i data-lucide="rotate-ccw" class="h-4 w-4" aria-hidden="true"></i>
-                <span>Bandingkan Dokumen Lain</span>
+                <span>Bandingkan File Lain</span>
               </button>
             </div>
           </aside>
@@ -169,8 +169,8 @@ export function mountCompareTool(container) {
     if (lastDiff.summary.identical) {
       diffListEl.innerHTML = `
         <div class="p-8 text-center font-sans">
-          <p class="text-sm font-semibold text-[#1E7E34]">Isi teks kedua dokumen identik</p>
-          <p class="mt-1 text-xs text-muted">Tidak ditemukan perbedaan teks di antara kedua file PDF.</p>
+          <p class="text-sm font-semibold text-[#1E7E34]">Isi teks kedua file sama</p>
+          <p class="mt-1 text-xs text-muted">Tidak ada perbedaan teks antara kedua file PDF.</p>
         </div>
       `;
       return;
@@ -200,7 +200,7 @@ export function mountCompareTool(container) {
     runBtn.disabled = true;
     renderStatusBanner(errorEl, null);
     renderProgressPanel(progressEl, {
-      label: "Mengunggah kedua dokumen...",
+      label: "Mengunggah kedua file...",
       detail: `${fileA.name} & ${fileB.name}`,
       percent: 0
     });
@@ -213,15 +213,15 @@ export function mountCompareTool(container) {
       const { data } = await postFormForJson("/api/pdf/compare", form, {
         onUploadProgress: ({ loaded, total, percent }) => {
           renderProgressPanel(progressEl, {
-            label: "Mengunggah kedua dokumen...",
+            label: "Mengunggah kedua file...",
             detail: `${formatBytes(loaded)} / ${formatBytes(total)}`,
             percent
           });
         },
         onProcessing: () => {
           renderProgressPanel(progressEl, {
-            label: "Membandingkan teks dokumen...",
-            detail: "Menganalisis baris yang ditambah dan dihapus"
+            label: "Membandingkan isi teks...",
+            detail: "Mencari baris yang ditambah atau dihapus"
           });
         }
       });
@@ -238,7 +238,7 @@ export function mountCompareTool(container) {
       statsEl.innerHTML = `
         <div class="flex items-center justify-between rounded-sm border border-[#DEE2E6] bg-subtle px-3 py-2">
           <dt class="text-muted">Status</dt>
-          <dd class="font-semibold text-ink">${data.summary.identical ? "Identik" : "Ada Perbedaan"}</dd>
+          <dd class="font-semibold text-ink">${data.summary.identical ? "Sama" : "Ada Perbedaan"}</dd>
         </div>
         <div class="flex items-center justify-between rounded-sm border border-[#28A745]/40 bg-[#EEF8F0] px-3 py-2">
           <dt class="text-[#1E7E34]">Baris Ditambahkan (+)</dt>

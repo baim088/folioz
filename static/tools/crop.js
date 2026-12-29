@@ -101,12 +101,12 @@ export function mountCropTool(container) {
 
           <aside class="tool-config-panel folioz-card space-y-4 p-4 sm:p-5">
             <div class="flex items-center justify-between gap-2">
-              <h2 class="text-base font-semibold text-ink">Margin yang Dipotong (mm)</h2>
+              <h2 class="text-base font-semibold text-ink">Area Potong (mm)</h2>
               <button type="button" data-crop-reset class="btn-ghost min-h-[34px] px-2.5 py-1 text-xs">
                 Reset 0 mm
               </button>
             </div>
-            <p class="text-xs text-muted">Tarik garis biru pada pratinjau atau ubah nilai margin di bawah ini.</p>
+            <p class="text-xs text-muted">Tarik garis biru di pratinjau atau isi ukuran tepi yang ingin dipotong.</p>
 
             <label class="flex cursor-pointer items-center gap-2 text-xs font-medium text-ink">
               <input id="crop-lock-all" type="checkbox" class="h-4 w-4 rounded-sm border-[#868E96] accent-[#0066D6]">
@@ -221,8 +221,8 @@ export function mountCropTool(container) {
       skeletonEl.classList.add("hidden");
       renderStatusBanner(errorEl, {
         type: "error",
-        title: "Gagal memuat pratinjau halaman",
-        detail: "Pastikan dokumen PDF tidak terkunci atau rusak.",
+        title: "Gagal menampilkan pratinjau",
+        detail: "Pastikan file PDF tidak terkunci kata sandi atau rusak.",
         dismissible: true
       });
     }
@@ -244,7 +244,7 @@ export function mountCropTool(container) {
     const remainH = preview.pageHeightPt - m.top - m.bottom;
 
     if (remainW < 24 || remainH < 24) {
-      dimInfoEl.textContent = "Area potong terlalu besar; kurangi nilai margin.";
+      dimInfoEl.textContent = "Area potong terlalu besar. Kurangi ukuran tepi yang dipotong.";
       dimInfoEl.classList.add("text-[#DC3545]");
       runBtn.disabled = true;
       return;
@@ -291,8 +291,8 @@ export function mountCropTool(container) {
     } catch {
       renderStatusBanner(errorEl, {
         type: "error",
-        title: "Gagal membuka PDF",
-        detail: "File PDF mungkin terkunci kata sandi atau rusak.",
+        title: "Gagal membuka file PDF",
+        detail: "Pastikan file PDF tidak terkunci kata sandi atau rusak.",
         dismissible: true
       });
     }
@@ -356,13 +356,13 @@ export function mountCropTool(container) {
           { label: "Total Halaman", value: `${activeFile.pageCount} hal` },
           { label: "Ukuran Hasil", value: formatBytes(blob.size) }
         ],
-        downloadLabel: "Unduh PDF Hasil",
+        downloadLabel: "Unduh PDF",
         onDownload: () => downloadBlob(blob, filename),
         onReset: resetAll
       });
 
       downloadBlob(blob, filename);
-      showToast("Pemotongan halaman PDF selesai.", "success");
+      showToast("Halaman PDF berhasil dipotong.", "success");
     } catch (err) {
       renderProgressPanel(progressEl, null);
       renderStatusBanner(errorEl, {

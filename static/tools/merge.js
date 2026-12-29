@@ -37,7 +37,7 @@ export function mountMergeTool(container) {
             <div data-merge-dropzone-compact></div>
             <div class="folioz-card p-4 sm:p-5">
               <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#DEE2E6] pb-3">
-                <h2 class="text-base font-semibold text-ink">Urutan Dokumen</h2>
+                <h2 class="text-base font-semibold text-ink">Urutan File PDF</h2>
                 <button type="button" data-merge-clear class="btn-ghost btn-ghost-danger text-sm">
                   <i data-lucide="trash-2" class="h-4 w-4" aria-hidden="true"></i>
                   <span>Hapus Semua</span>
@@ -49,7 +49,7 @@ export function mountMergeTool(container) {
 
           <aside class="tool-config-panel folioz-card space-y-4 p-4 sm:p-5">
             <div>
-              <h2 class="text-base font-semibold text-ink">Pengaturan Gabung</h2>
+              <h2 class="text-base font-semibold text-ink">Pengaturan</h2>
               <p data-merge-summary class="font-mono-tech mt-1 text-xs text-muted"></p>
             </div>
 
@@ -130,7 +130,7 @@ export function mountMergeTool(container) {
     try {
       pdfLib = ensurePdfLib();
     } catch (err) {
-      renderStatusBanner(errorEl, { type: "error", title: "Komponen PDF belum siap", detail: err.message, dismissible: true });
+      renderStatusBanner(errorEl, { type: "error", title: "Fitur PDF belum siap", detail: err.message, dismissible: true });
       return;
     }
 
@@ -166,8 +166,8 @@ export function mountMergeTool(container) {
     if (failed.length > 0) {
       renderStatusBanner(errorEl, {
         type: "error",
-        title: "Sebagian file tidak dapat dibaca",
-        detail: `File terkunci kata sandi atau rusak: ${failed.join(", ")}.`,
+        title: "Sebagian file gagal dibuka",
+        detail: `File berikut mungkin terkunci kata sandi atau rusak: ${failed.join(", ")}.`,
         dismissible: true
       });
     }
@@ -206,7 +206,7 @@ export function mountMergeTool(container) {
       renderStatusBanner(errorEl, {
         type: "warning",
         title: "Tambahkan minimal 1 file PDF lagi",
-        detail: "Merge PDF membutuhkan setidaknya 2 file untuk digabungkan."
+        detail: "Pilih minimal 2 file PDF untuk digabungkan."
       });
     } else if (errorEl.querySelector('[role="status"]')) {
       renderStatusBanner(errorEl, null);
@@ -274,7 +274,7 @@ export function mountMergeTool(container) {
         copiedPages.forEach((page) => mergedPdf.addPage(page));
       }
 
-      renderProgressPanel(progressEl, { label: "Menyusun file PDF akhir...", percent: 96 });
+      renderProgressPanel(progressEl, { label: "Menyimpan file PDF...", percent: 96 });
       const mergedBytes = await mergedPdf.save();
       const blob = new Blob([mergedBytes], { type: "application/pdf" });
       const filename = sanitizeFilename(outputNameInput.value, "folioz-merged.pdf", ".pdf");
@@ -282,26 +282,26 @@ export function mountMergeTool(container) {
 
       renderProgressPanel(progressEl, null);
       renderResultPanel(resultEl, {
-        title: "Dokumen berhasil digabungkan",
+        title: "PDF berhasil digabungkan",
         subtitle: `File ${filename} siap diunduh.`,
         metaItems: [
           { label: "Total File", value: `${items.length} PDF` },
           { label: "Total Halaman", value: `${outPages} hal` },
           { label: "Ukuran Hasil", value: formatBytes(blob.size) }
         ],
-        downloadLabel: "Unduh PDF Gabungan",
+        downloadLabel: "Unduh PDF",
         onDownload: () => downloadBlob(blob, filename),
         onReset: resetAll
       });
 
       downloadBlob(blob, filename);
-      showToast("PDF berhasil digabungkan dan diunduh.", "success");
+      showToast("File PDF berhasil digabungkan.", "success");
     } catch (err) {
       renderProgressPanel(progressEl, null);
       renderStatusBanner(errorEl, {
         type: "error",
         title: "Gagal menggabungkan PDF",
-        detail: err?.message || "Terjadi kesalahan saat menyusun halaman PDF.",
+        detail: err?.message || "Terjadi kendala saat menggabungkan file PDF.",
         dismissible: true
       });
     } finally {

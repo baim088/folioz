@@ -20,8 +20,8 @@ const MODE_CONFIG = {
   split: {
     actionLabel: "Pecah PDF",
     actionIcon: "scissors",
-    panelTitle: "Pengaturan Pecah PDF",
-    progressLabel: "Memecah halaman dokumen..."
+    panelTitle: "Pengaturan",
+    progressLabel: "Memecah halaman PDF..."
   },
   extract: {
     fieldLabel: "Halaman yang ingin diambil",
@@ -36,7 +36,7 @@ const MODE_CONFIG = {
     fieldLabel: "Halaman yang ingin dihapus",
     actionLabel: "Hapus Halaman",
     actionIcon: "file-minus",
-    panelTitle: "Halaman yang Dihapus",
+    panelTitle: "Hapus Halaman",
     progressLabel: "Menghapus halaman terpilih...",
     resultTitle: "Halaman berhasil dihapus",
     fileSuffix: "cleaned"
@@ -50,7 +50,7 @@ function parseCustomSplitGroups(input, maxPages) {
     .filter(Boolean);
 
   if (segments.length === 0) {
-    return { groups: [], error: "Masukkan rentang per bagian dipisah tanda titik koma, misal: 1-3; 4-6." };
+    return { groups: [], error: "Masukkan rentang halaman dipisah tanda titik koma, contoh: 1-3; 4-6." };
   }
 
   const groups = [];
@@ -89,21 +89,21 @@ function mountPageActionTool(container, mode) {
 
             ${isSplit ? `
               <fieldset>
-                <legend class="field-label">Metode Pemecahan</legend>
+                <legend class="field-label">Cara Memecah</legend>
                 <div class="grid grid-cols-2 gap-2">
                   <label class="flex items-center gap-2 rounded-sm border border-[#DEE2E6] p-2.5 text-sm hover:border-brand has-[:checked]:border-brand has-[:checked]:bg-brand-tint">
                     <input type="radio" name="split-strategy" value="fixed" checked>
-                    <span class="font-medium text-ink">Interval Tetap</span>
+                    <span class="font-medium text-ink">Per Halaman</span>
                   </label>
                   <label class="flex items-center gap-2 rounded-sm border border-[#DEE2E6] p-2.5 text-sm hover:border-brand has-[:checked]:border-brand has-[:checked]:bg-brand-tint">
                     <input type="radio" name="split-strategy" value="custom">
-                    <span class="font-medium text-ink">Rentang Bab</span>
+                    <span class="font-medium text-ink">Rentang Kustom</span>
                   </label>
                 </div>
               </fieldset>
 
               <div data-split-fixed-box>
-                <label for="page-chunk-size" class="field-label">Jumlah halaman per file PDF</label>
+                <label for="page-chunk-size" class="field-label">Jumlah halaman per file</label>
                 <input
                   id="page-chunk-size"
                   type="number"
@@ -111,18 +111,18 @@ function mountPageActionTool(container, mode) {
                   value="1"
                   class="field-input font-mono-tech text-sm"
                 >
-                <p class="field-help">Isi 1 agar setiap halaman menjadi satu file PDF terpisah dalam ZIP.</p>
+                <p class="field-help">Isi 1 jika ingin setiap halaman menjadi 1 file PDF terpisah.</p>
               </div>
 
               <div data-split-custom-box class="hidden">
-                <label for="split-custom-groups" class="field-label">Rentang tiap file (pisah dengan titik koma ;)</label>
+                <label for="split-custom-groups" class="field-label">Rentang per file (pisahkan dengan ; )</label>
                 <input
                   id="split-custom-groups"
                   type="text"
                   placeholder="Contoh: 1-3; 4-6; 7-10"
                   class="field-input font-mono-tech text-sm"
                 >
-                <p class="field-help">Setiap bagian yang dipisah ";" akan menjadi 1 file PDF tersendiri.</p>
+                <p class="field-help">Setiap kelompok yang dipisah tanda ; akan menjadi 1 file PDF.</p>
                 <p data-split-custom-error class="field-error hidden"></p>
               </div>
             ` : `
@@ -134,7 +134,7 @@ function mountPageActionTool(container, mode) {
                   placeholder="Contoh: 1-3, 5, 8-10"
                   class="field-input font-mono-tech text-sm"
                 >
-                <p class="field-help">Pisahkan dengan koma. Nomor halaman dimulai dari 1.</p>
+                <p class="field-help">Pisahkan dengan koma, contoh: 1-3, 5. Nomor halaman dimulai dari 1.</p>
                 <p data-page-range-error class="field-error hidden"></p>
               </div>
               ${isExtract ? `
@@ -247,8 +247,8 @@ function mountPageActionTool(container, mode) {
     } catch {
       renderStatusBanner(errorEl, {
         type: "error",
-        title: "Gagal membuka PDF",
-        detail: "File PDF mungkin terkunci dengan kata sandi atau rusak.",
+        title: "Gagal membuka file PDF",
+        detail: "Pastikan file PDF tidak terkunci kata sandi atau rusak.",
         dismissible: true
       });
     }
@@ -265,13 +265,13 @@ function mountPageActionTool(container, mode) {
         return {
           valid: true,
           groups: parsed.groups,
-          summary: `Akan menghasilkan ${total} file PDF (${total > 1 ? "dikemas dalam ZIP" : "1 file PDF"}).`
+          summary: `Hasil: ${total} file PDF${total > 1 ? " (diunduh sebagai ZIP)" : ""}.`
         };
       }
 
       const chunk = Number(chunkSizeInput.value);
       if (!Number.isInteger(chunk) || chunk < 1 || chunk > activeFile.pageCount) {
-        return { valid: false, error: `Masukkan angka bulat antara 1 sampai ${activeFile.pageCount}.` };
+        return { valid: false, error: `Masukkan angka antara 1 sampai ${activeFile.pageCount}.` };
       }
       const groups = [];
       for (let start = 1; start <= activeFile.pageCount; start += chunk) {
@@ -283,7 +283,7 @@ function mountPageActionTool(container, mode) {
       return {
         valid: true,
         groups,
-        summary: `Akan menghasilkan ${groups.length} file PDF (${groups.length > 1 ? "dikemas dalam ZIP" : "1 file PDF"}).`
+        summary: `Hasil: ${groups.length} file PDF${groups.length > 1 ? " (diunduh sebagai ZIP)" : ""}.`
       };
     }
 
@@ -435,26 +435,26 @@ function mountPageActionTool(container, mode) {
           zip.file(`${activeFile.baseName}_part${padIdx}.pdf`, partBytes);
         }
 
-        renderProgressPanel(progressEl, { label: "Mengemas arsip ZIP...", percent: 95 });
+        renderProgressPanel(progressEl, { label: "Menyiapkan file ZIP...", percent: 95 });
         const zipBlob = await zip.generateAsync({ type: "blob" });
         const zipName = sanitizeFilename(`${activeFile.baseName}-split.zip`, "folioz-split.zip", ".zip");
         renderProgressPanel(progressEl, null);
 
         renderResultPanel(resultEl, {
           title: "PDF berhasil dipecah",
-          subtitle: `${groups.length} file PDF dikemas ke dalam ${zipName}.`,
+          subtitle: `${groups.length} file PDF siap diunduh dalam ${zipName}.`,
           metaItems: [
             { label: "Jumlah File", value: `${groups.length} PDF` },
-            { label: "Halaman Sumber", value: `${activeFile.pageCount} hal` },
+            { label: "Halaman Asal", value: `${activeFile.pageCount} hal` },
             { label: "Ukuran ZIP", value: formatBytes(zipBlob.size) }
           ],
-          downloadLabel: "Unduh Arsip ZIP",
+          downloadLabel: "Unduh ZIP",
           onDownload: () => downloadBlob(zipBlob, zipName),
           onReset: resetAll
         });
 
         downloadBlob(zipBlob, zipName);
-        showToast("Arsip ZIP hasil pemecahan PDF siap digunakan.", "success");
+        showToast("File PDF berhasil dipecah.", "success");
         return;
       }
 
@@ -494,7 +494,7 @@ function mountPageActionTool(container, mode) {
         { label: "Halaman Asal", value: `${activeFile.pageCount} hal` },
         { label: "Ukuran Hasil", value: formatBytes(blob.size) }
       ],
-      downloadLabel: "Unduh PDF Hasil",
+      downloadLabel: "Unduh PDF",
       onDownload: () => downloadBlob(blob, filename),
       onReset: resetAll
     });

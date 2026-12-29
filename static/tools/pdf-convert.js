@@ -18,12 +18,12 @@ const FILE_CONVERT_CONFIG = {
     endpoint: "/api/convert/pdf-to-docx",
     ext: ".docx",
     panelTitle: "Konversi ke Word",
-    panelNote: "Menghasilkan dokumen Word (.docx) yang dapat disunting kembali.",
-    actionLabel: "Konversi ke Word",
+    panelNote: "Ubah file PDF ini menjadi dokumen Word (.docx) yang siap diedit.",
+    actionLabel: "Ubah ke Word",
     actionIcon: "file-text",
-    processingLabel: "Mengonversi PDF ke dokumen Word...",
+    processingLabel: "Mengubah PDF ke Word...",
     resultTitle: "Dokumen Word berhasil dibuat",
-    downloadLabel: "Unduh File Word (.docx)",
+    downloadLabel: "Unduh Word (.docx)",
     buildMeta: (file, blob, headers) => [
       { label: "Total Halaman", value: `${headers.get("x-page-count") || "-"} hal` },
       { label: "Ukuran Asal", value: formatBytes(file.size) },
@@ -34,16 +34,16 @@ const FILE_CONVERT_CONFIG = {
     endpoint: "/api/convert/pdf-to-xlsx",
     ext: ".xlsx",
     panelTitle: "Konversi ke Excel",
-    panelNote: "Mendeteksi tabel digital pada tiap halaman PDF lalu mengekspornya ke lembar kerja .xlsx.",
-    actionLabel: "Konversi ke Excel",
+    panelNote: "Ambil tabel pada setiap halaman PDF lalu simpan ke lembar kerja Excel (.xlsx).",
+    actionLabel: "Ubah ke Excel",
     actionIcon: "file-spreadsheet",
-    processingLabel: "Mengekstrak tabel ke Excel...",
+    processingLabel: "Mengambil tabel ke Excel...",
     resultTitle: "File Excel berhasil dibuat",
-    downloadLabel: "Unduh File Excel (.xlsx)",
+    downloadLabel: "Unduh Excel (.xlsx)",
     buildMeta: (file, blob, headers) => {
       const tables = Number(headers.get("x-tables-found") || 0);
       return [
-        { label: "Tabel Terdeteksi", value: tables > 0 ? `${tables} tabel` : "Teks baris" },
+        { label: "Tabel Ditemukan", value: tables > 0 ? `${tables} tabel` : "Teks baris" },
         { label: "Total Halaman", value: `${headers.get("x-page-count") || "-"} hal` },
         { label: "Ukuran Hasil", value: formatBytes(blob.size) }
       ];
@@ -52,13 +52,13 @@ const FILE_CONVERT_CONFIG = {
   images: {
     endpoint: "/api/convert/pdf-extract-images",
     ext: "-images.zip",
-    panelTitle: "Ekstrak Gambar Asli",
-    panelNote: "Mengambil semua gambar tertanam di dalam PDF dalam resolusi aslinya ke dalam arsip ZIP.",
-    actionLabel: "Ekstrak Gambar (ZIP)",
+    panelTitle: "Ambil Gambar",
+    panelNote: "Ambil semua gambar di dalam file PDF dengan ukuran aslinya dalam format ZIP.",
+    actionLabel: "Ambil Gambar (ZIP)",
     actionIcon: "image-down",
-    processingLabel: "Mengekstrak gambar dari PDF...",
-    resultTitle: "Gambar berhasil diekstrak",
-    downloadLabel: "Unduh Arsip ZIP",
+    processingLabel: "Mengambil gambar dari PDF...",
+    resultTitle: "Gambar berhasil diambil",
+    downloadLabel: "Unduh ZIP",
     buildMeta: (file, blob, headers) => [
       { label: "Gambar Ditemukan", value: `${headers.get("x-image-count") || "-"} gambar` },
       { label: "Total Halaman", value: `${headers.get("x-page-count") || "-"} hal` },
@@ -139,7 +139,7 @@ function mountFileConvertTool(container, kind) {
     renderStatusBanner(errorEl, null);
     renderResultPanel(resultEl, null);
     renderProgressPanel(progressEl, {
-      label: "Mengunggah dokumen...",
+      label: "Mengunggah file...",
       detail: `${activeFile.name} (0%)`,
       percent: 0
     });
@@ -152,7 +152,7 @@ function mountFileConvertTool(container, kind) {
       const { blob, filename, headers } = await postFormForFile(cfg.endpoint, form, fallbackName, {
         onUploadProgress: ({ loaded, total, percent }) => {
           renderProgressPanel(progressEl, {
-            label: "Mengunggah dokumen...",
+            label: "Mengunggah file...",
             detail: `${formatBytes(loaded)} / ${formatBytes(total)}`,
             percent
           });
@@ -246,7 +246,7 @@ export function mountPdfToMdTool(container) {
               <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#DEE2E6] bg-surface px-4 py-3">
                 <div class="flex items-center gap-1.5" role="group" aria-label="Format tampilan teks">
                   <button type="button" data-md-tab="md" aria-pressed="true" class="filter-tab min-h-[36px] px-3 py-1 text-xs">Markdown (.md)</button>
-                  <button type="button" data-md-tab="txt" aria-pressed="false" class="filter-tab min-h-[36px] px-3 py-1 text-xs">Plain Text (.txt)</button>
+                  <button type="button" data-md-tab="txt" aria-pressed="false" class="filter-tab min-h-[36px] px-3 py-1 text-xs">Teks Biasa (.txt)</button>
                 </div>
                 <button type="button" data-md-copy class="btn-secondary min-h-[36px] px-3 py-1 text-xs">
                   <i data-lucide="copy" class="h-3.5 w-3.5" aria-hidden="true"></i>
@@ -258,13 +258,13 @@ export function mountPdfToMdTool(container) {
           </div>
 
           <aside class="tool-config-panel folioz-card space-y-4 p-4 sm:p-5">
-            <h2 class="text-base font-semibold text-ink">Ekspor Teks</h2>
-            <p class="text-sm text-muted">Ekstrak teks terstruktur dari PDF dalam format Markdown atau teks biasa, lalu salin atau unduh.</p>
+            <h2 class="text-base font-semibold text-ink">Ambil Teks</h2>
+            <p class="text-sm text-muted">Ambil isi teks dari PDF dalam format Markdown atau teks biasa untuk disalin atau diunduh.</p>
 
             <div class="space-y-2.5 border-t border-[#DEE2E6] pt-4">
               <button type="button" data-md-run class="btn-primary w-full">
                 <i data-lucide="file-code" class="h-4 w-4" aria-hidden="true"></i>
-                <span>Ekstrak ke Markdown</span>
+                <span>Ambil Teks</span>
               </button>
 
               <div data-md-downloads class="hidden space-y-2 pt-2">
@@ -338,7 +338,7 @@ export function mountPdfToMdTool(container) {
     runBtn.disabled = true;
     renderStatusBanner(errorEl, null);
     renderProgressPanel(progressEl, {
-      label: "Mengunggah dokumen...",
+      label: "Mengunggah file...",
       detail: `${activeFile.name} (0%)`,
       percent: 0
     });
@@ -350,14 +350,14 @@ export function mountPdfToMdTool(container) {
       const { data } = await postFormForJson("/api/convert/pdf-to-md", form, {
         onUploadProgress: ({ loaded, total, percent }) => {
           renderProgressPanel(progressEl, {
-            label: "Mengunggah dokumen...",
+            label: "Mengunggah file...",
             detail: `${formatBytes(loaded)} / ${formatBytes(total)}`,
             percent
           });
         },
         onProcessing: () => {
           renderProgressPanel(progressEl, {
-            label: "Mengekstrak teks Markdown...",
+            label: "Mengambil teks dari PDF...",
             detail: activeFile.name
           });
         }
@@ -368,13 +368,13 @@ export function mountPdfToMdTool(container) {
       outputCard.classList.remove("hidden");
       downloadsEl.classList.remove("hidden");
       renderExtractedText();
-      showToast("Teks Markdown dan TXT berhasil diekstrak.", "success");
+      showToast("Teks berhasil diambil.", "success");
     } catch (err) {
       renderProgressPanel(progressEl, null);
       renderStatusBanner(errorEl, {
         type: "error",
-        title: "Ekstraksi teks gagal",
-        detail: err?.message || "Tidak dapat membaca teks dari file PDF.",
+        title: "Gagal mengambil teks",
+        detail: err?.message || "Tidak dapat membaca teks dari file PDF ini.",
         dismissible: true
       });
     } finally {

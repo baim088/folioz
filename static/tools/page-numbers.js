@@ -82,14 +82,14 @@ export function mountPageNumbersTool(container) {
                 <input id="pn-start" type="number" min="1" value="1" class="field-input font-mono-tech text-sm">
               </div>
               <div>
-                <label for="pn-size" class="field-label">Ukuran (pt)</label>
+                <label for="pn-size" class="field-label">Ukuran teks</label>
                 <input id="pn-size" type="number" min="8" max="24" value="11" class="field-input font-mono-tech text-sm">
               </div>
             </div>
 
             <div class="grid grid-cols-2 gap-3">
               <div>
-                <label for="pn-margin" class="field-label">Margin tepi (pt)</label>
+                <label for="pn-margin" class="field-label">Jarak dari tepi</label>
                 <input id="pn-margin" type="number" min="10" max="72" value="24" class="field-input font-mono-tech text-sm">
               </div>
               <div>
@@ -210,8 +210,8 @@ export function mountPageNumbersTool(container) {
     } catch {
       renderStatusBanner(errorEl, {
         type: "error",
-        title: "Gagal membuka PDF",
-        detail: "File PDF mungkin terkunci kata sandi atau rusak.",
+        title: "Gagal membuka file PDF",
+        detail: "Pastikan file PDF tidak terkunci kata sandi atau rusak.",
         dismissible: true
       });
     }
@@ -331,7 +331,7 @@ export function mountPageNumbersTool(container) {
           { label: "Total Halaman", value: `${activeFile.pageCount} hal` },
           { label: "Ukuran Hasil", value: formatBytes(blob.size) }
         ],
-        downloadLabel: "Unduh PDF Hasil",
+        downloadLabel: "Unduh PDF",
         onDownload: () => downloadBlob(blob, filename),
         onReset: resetAll
       });
@@ -342,8 +342,8 @@ export function mountPageNumbersTool(container) {
       renderProgressPanel(progressEl, null);
       renderStatusBanner(errorEl, {
         type: "error",
-        title: "Gagal memberi nomor halaman",
-        detail: err?.message || "Terjadi kesalahan saat memproses PDF.",
+        title: "Gagal menambahkan nomor halaman",
+        detail: err?.message || "Terjadi kendala saat memproses file PDF.",
         dismissible: true
       });
     } finally {

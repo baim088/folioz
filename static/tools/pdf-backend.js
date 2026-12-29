@@ -48,22 +48,22 @@ export function mountCompressTool(container) {
                 <label class="flex items-start gap-2.5 rounded-sm border border-[#DEE2E6] p-3 hover:border-brand has-[:checked]:border-brand has-[:checked]:bg-brand-tint">
                   <input type="radio" name="cmp-level" value="extreme" class="mt-1">
                   <span>
-                    <span class="block text-sm font-semibold text-ink">Kompresi Tinggi</span>
-                    <span class="block text-xs text-muted">Ukuran paling kecil, kualitas gambar lebih rendah</span>
+                    <span class="block text-sm font-semibold text-ink">Kompresi Maksimal</span>
+                    <span class="block text-xs text-muted">Ukuran file paling kecil, ketajaman gambar lebih rendah.</span>
                   </span>
                 </label>
                 <label class="flex items-start gap-2.5 rounded-sm border border-[#DEE2E6] p-3 hover:border-brand has-[:checked]:border-brand has-[:checked]:bg-brand-tint">
                   <input type="radio" name="cmp-level" value="recommended" checked class="mt-1">
                   <span>
                     <span class="block text-sm font-semibold text-ink">Seimbang</span>
-                    <span class="block text-xs text-muted">Kombinasi terbaik antara ukuran dan kejernihan</span>
+                    <span class="block text-xs text-muted">Ukuran lebih kecil dengan tampilan tetap jelas.</span>
                   </span>
                 </label>
                 <label class="flex items-start gap-2.5 rounded-sm border border-[#DEE2E6] p-3 hover:border-brand has-[:checked]:border-brand has-[:checked]:bg-brand-tint">
                   <input type="radio" name="cmp-level" value="less" class="mt-1">
                   <span>
                     <span class="block text-sm font-semibold text-ink">Kompresi Ringan</span>
-                    <span class="block text-xs text-muted">Kualitas tinggi terjaga, penghematan lebih halus</span>
+                    <span class="block text-xs text-muted">Tampilan tetap tajam dengan pengurangan ukuran ringan.</span>
                   </span>
                 </label>
               </div>
@@ -121,7 +121,7 @@ export function mountCompressTool(container) {
     renderStatusBanner(errorEl, null);
     renderResultPanel(resultEl, null);
     renderProgressPanel(progressEl, {
-      label: "Mengunggah dokumen...",
+      label: "Mengunggah file...",
       detail: `${activeFile.name} (0%)`,
       percent: 0
     });
@@ -136,14 +136,14 @@ export function mountCompressTool(container) {
       const { blob, filename, headers } = await postFormForFile("/api/pdf/compress", form, fallbackName, {
         onUploadProgress: ({ loaded, total, percent }) => {
           renderProgressPanel(progressEl, {
-            label: "Mengunggah dokumen...",
+            label: "Mengunggah file...",
             detail: `${formatBytes(loaded)} / ${formatBytes(total)}`,
             percent
           });
         },
         onProcessing: () => {
           renderProgressPanel(progressEl, {
-            label: "Mengompres dokumen PDF...",
+            label: "Mengompres file PDF...",
             detail: activeFile.name
           });
         }
@@ -156,28 +156,28 @@ export function mountCompressTool(container) {
 
       renderProgressPanel(progressEl, null);
       renderResultPanel(resultEl, {
-        title: savedBytes > 0 ? `Ukuran file berkurang ${savedPct}%` : "Dokumen sudah cukup optimal",
+        title: savedBytes > 0 ? `Ukuran file berkurang ${savedPct}%` : "File PDF sudah optimal",
         subtitle: savedBytes > 0
-          ? `Hemat ${formatBytes(savedBytes)} dari ukuran semula.`
-          : "File asli dipertahankan karena tidak dapat diperkecil lebih jauh pada preset ini.",
+          ? `Hemat ${formatBytes(savedBytes)} dari ukuran awal.`
+          : "Ukuran file tidak bisa diperkecil lagi pada pilihan ini.",
         metaItems: [
           { label: "Ukuran Sebelum", value: formatBytes(originalSize) },
           { label: "Ukuran Sesudah", value: formatBytes(compressedSize) },
           { label: "Penghematan", value: savedBytes > 0 ? `-${savedPct}%` : "0%" }
         ],
-        downloadLabel: "Unduh PDF Hasil",
+        downloadLabel: "Unduh PDF",
         onDownload: () => downloadBlob(blob, filename),
         onReset: resetAll
       });
 
       downloadBlob(blob, filename);
-      showToast("Kompresi PDF selesai.", "success");
+      showToast("File PDF berhasil dikompres.", "success");
     } catch (err) {
       renderProgressPanel(progressEl, null);
       renderStatusBanner(errorEl, {
         type: "error",
-        title: "Kompresi gagal",
-        detail: err?.message || "Tidak dapat mengompres dokumen PDF.",
+        title: "Gagal mengompres PDF",
+        detail: err?.message || "Tidak dapat mengompres file PDF. Coba ulangi lagi.",
         dismissible: true
       });
     } finally {
@@ -226,10 +226,10 @@ function mountSecurityTool(container, mode) {
 
           <aside class="tool-config-panel">
             <form data-sec-form class="folioz-card space-y-4 p-4 sm:p-5" novalidate>
-              <h2 class="text-base font-semibold text-ink">${isProtect ? "Pengaturan Kata Sandi" : "Buka Proteksi"}</h2>
+              <h2 class="text-base font-semibold text-ink">${isProtect ? "Pengaturan Kata Sandi" : "Buka Kunci PDF"}</h2>
 
               <div>
-                <label for="sec-password" class="field-label">${isProtect ? "Kata sandi baru" : "Kata sandi dokumen PDF"}</label>
+                <label for="sec-password" class="field-label">${isProtect ? "Kata sandi baru" : "Kata sandi file PDF"}</label>
                 <div class="relative flex items-center">
                   <input
                     id="sec-password"
@@ -268,7 +268,7 @@ function mountSecurityTool(container, mode) {
               <div class="border-t border-[#DEE2E6] pt-4">
                 <button type="submit" data-sec-run class="btn-primary w-full">
                   <i data-lucide="${isProtect ? "lock" : "unlock"}" class="h-4 w-4" aria-hidden="true"></i>
-                  <span>${isProtect ? "Kunci PDF" : "Buka Proteksi PDF"}</span>
+                  <span>${isProtect ? "Kunci PDF" : "Buka Kunci PDF"}</span>
                 </button>
               </div>
             </form>
@@ -356,7 +356,7 @@ function mountSecurityTool(container, mode) {
     renderStatusBanner(errorEl, null);
     renderResultPanel(resultEl, null);
     renderProgressPanel(progressEl, {
-      label: "Mengunggah dokumen...",
+      label: "Mengunggah file...",
       detail: `${activeFile.name} (0%)`,
       percent: 0
     });
@@ -372,14 +372,14 @@ function mountSecurityTool(container, mode) {
       const { blob, filename, headers } = await postFormForFile(endpoint, form, fallbackName, {
         onUploadProgress: ({ loaded, total, percent }) => {
           renderProgressPanel(progressEl, {
-            label: "Mengunggah dokumen...",
+            label: "Mengunggah file...",
             detail: `${formatBytes(loaded)} / ${formatBytes(total)}`,
             percent
           });
         },
         onProcessing: () => {
           renderProgressPanel(progressEl, {
-            label: isProtect ? "Mengunci dokumen PDF..." : "Membuka proteksi PDF...",
+            label: isProtect ? "Mengunci file PDF..." : "Membuka kunci PDF...",
             detail: activeFile.name
           });
         }
@@ -388,20 +388,20 @@ function mountSecurityTool(container, mode) {
       renderProgressPanel(progressEl, null);
       const wasEncrypted = headers.get("x-was-encrypted");
       const title = isProtect
-        ? "Dokumen PDF berhasil dikunci"
+        ? "File PDF berhasil dikunci"
         : wasEncrypted === "false"
-          ? "Dokumen ini memang tidak terkunci"
-          : "Proteksi kata sandi berhasil dihapus";
+          ? "File PDF ini memang tidak terkunci"
+          : "Kata sandi berhasil dihapus";
 
       renderResultPanel(resultEl, {
         title,
         subtitle: `File ${filename} siap diunduh.`,
         metaItems: [
-          { label: "Status", value: isProtect ? "Terkunci (AES-256)" : "Terbuka" },
+          { label: "Status", value: isProtect ? "Terkunci" : "Terbuka" },
           { label: "Ukuran Asal", value: formatBytes(activeFile.size) },
           { label: "Ukuran Hasil", value: formatBytes(blob.size) }
         ],
-        downloadLabel: "Unduh PDF Hasil",
+        downloadLabel: "Unduh PDF",
         onDownload: () => downloadBlob(blob, filename),
         onReset: resetAll
       });
@@ -412,7 +412,7 @@ function mountSecurityTool(container, mode) {
       renderProgressPanel(progressEl, null);
       renderStatusBanner(errorEl, {
         type: "error",
-        title: isProtect ? "Gagal mengunci PDF" : "Gagal membuka proteksi PDF",
+        title: isProtect ? "Gagal mengunci PDF" : "Gagal membuka kunci PDF",
         detail: err?.message || "Periksa kembali file dan kata sandi Anda.",
         dismissible: true
       });

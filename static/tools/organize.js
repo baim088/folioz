@@ -23,14 +23,14 @@ const VISUAL_CONFIG = {
     panelTitle: "Pengaturan Urutan",
     saveLabel: "Simpan Urutan PDF",
     progressLabel: "Menyusun ulang halaman PDF...",
-    resultTitle: "Urutan halaman PDF tersimpan",
+    resultTitle: "Urutan PDF berhasil disimpan",
     fileSuffix: "organized"
   },
   rotate: {
     panelTitle: "Pengaturan Rotasi",
     saveLabel: "Simpan Rotasi PDF",
-    progressLabel: "Menerapkan rotasi halaman PDF...",
-    resultTitle: "Rotasi halaman PDF tersimpan",
+    progressLabel: "Memutar halaman PDF...",
+    resultTitle: "Rotasi PDF berhasil disimpan",
     fileSuffix: "rotated"
   }
 };
@@ -210,8 +210,8 @@ function mountVisualPageTool(container, mode) {
       renderProgressPanel(progressEl, null);
       renderStatusBanner(errorEl, {
         type: "error",
-        title: "Gagal memuat pratinjau PDF",
-        detail: "Pastikan file PDF tidak dikunci kata sandi dan tidak rusak.",
+        title: "Gagal membuka file PDF",
+        detail: "Pastikan file PDF tidak terkunci kata sandi atau rusak.",
         dismissible: true
       });
     } finally {
@@ -442,7 +442,7 @@ function mountVisualPageTool(container, mode) {
           secondMeta,
           { label: "Ukuran Hasil", value: formatBytes(blob.size) }
         ],
-        downloadLabel: "Unduh PDF Hasil",
+        downloadLabel: "Unduh PDF",
         onDownload: () => downloadBlob(blob, filename),
         onReset: resetAll
       });
@@ -454,7 +454,7 @@ function mountVisualPageTool(container, mode) {
       renderStatusBanner(errorEl, {
         type: "error",
         title: "Gagal menyimpan PDF",
-        detail: err?.message || "Terjadi kesalahan saat menulis dokumen baru.",
+        detail: err?.message || "Terjadi kendala saat menyimpan file PDF.",
         dismissible: true
       });
     } finally {

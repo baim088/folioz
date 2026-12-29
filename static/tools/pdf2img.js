@@ -37,7 +37,7 @@ export function mountPdf2ImgTool(container) {
             <div data-p2i-preview></div>
 
             <section data-p2i-gallery-wrap class="hidden space-y-3">
-              <h2 class="text-base font-semibold text-ink">Hasil Render Gambar</h2>
+              <h2 class="text-base font-semibold text-ink">Hasil Gambar</h2>
               <div data-p2i-gallery class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"></div>
             </section>
           </div>
@@ -49,16 +49,16 @@ export function mountPdf2ImgTool(container) {
               <label for="p2i-format" class="field-label">Format Gambar</label>
               <select id="p2i-format" class="field-select text-sm">
                 <option value="jpg" selected>JPG (ukuran lebih kecil)</option>
-                <option value="png">PNG (tanpa kompresi lossy)</option>
+                <option value="png">PNG (kualitas lebih tajam)</option>
               </select>
             </div>
 
             <div>
               <label for="p2i-dpi" class="field-label">Resolusi (DPI)</label>
               <select id="p2i-dpi" class="field-select text-sm">
-                <option value="72">72 DPI (Ringan / Layar)</option>
+                <option value="72">72 DPI (Ukuran kecil)</option>
                 <option value="150" selected>150 DPI (Standar)</option>
-                <option value="300">300 DPI (Tajam / Cetak)</option>
+                <option value="300">300 DPI (Tajam untuk cetak)</option>
               </select>
             </div>
 
@@ -164,8 +164,8 @@ export function mountPdf2ImgTool(container) {
     } catch {
       renderStatusBanner(errorEl, {
         type: "error",
-        title: "Gagal membaca file PDF",
-        detail: "Pastikan dokumen tidak terenkripsi password atau rusak.",
+        title: "Gagal membuka file PDF",
+        detail: "Pastikan file PDF tidak terkunci kata sandi atau rusak.",
         dismissible: true
       });
     } finally {
@@ -259,7 +259,7 @@ export function mountPdf2ImgTool(container) {
       for (let i = 0; i < targetPages.length; i += 1) {
         const pageNum = targetPages[i];
         renderProgressPanel(progressEl, {
-          label: `Merender halaman ${pageNum} (${i + 1} dari ${targetPages.length})...`,
+          label: `Mengubah halaman ${pageNum} (${i + 1} dari ${targetPages.length})...`,
           detail: `${dpi} DPI | ${format.toUpperCase()}`,
           percent: Math.round(((i + 1) / targetPages.length) * 90)
         });
@@ -315,8 +315,8 @@ export function mountPdf2ImgTool(container) {
         const totalSize = outputs.reduce((sum, item) => sum + item.blob.size, 0);
         const zipName = sanitizeFilename(`${activeFile.baseName}-images.zip`, "folioz-images.zip", ".zip");
         renderResultPanel(resultEl, {
-          title: `${outputs.length} halaman berhasil dikonversi`,
-          subtitle: "Unduh sekaligus sebagai arsip ZIP atau pilih masing-masing gambar di bawah.",
+          title: `${outputs.length} halaman berhasil diubah ke gambar`,
+          subtitle: "Unduh semua sekaligus dalam ZIP atau pilih satu per satu di bawah.",
           metaItems: [
             { label: "Total Gambar", value: `${outputs.length} file` },
             { label: "Format & DPI", value: `${format.toUpperCase()} | ${dpi} DPI` },
@@ -328,13 +328,13 @@ export function mountPdf2ImgTool(container) {
         });
       }
 
-      showToast(`${outputs.length} halaman berhasil dirender ke ${format.toUpperCase()}.`, "success");
+      showToast(`${outputs.length} halaman berhasil diubah ke ${format.toUpperCase()}.`, "success");
     } catch (err) {
       renderProgressPanel(progressEl, null);
       renderStatusBanner(errorEl, {
         type: "error",
-        title: "Gagal merender halaman PDF",
-        detail: err?.message || "Coba turunkan resolusi DPI jika dokumen sangat besar.",
+        title: "Gagal mengubah halaman PDF",
+        detail: err?.message || "Coba turunkan resolusi jika ukuran file terlalu besar.",
         dismissible: true
       });
     } finally {

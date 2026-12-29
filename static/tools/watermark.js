@@ -95,7 +95,7 @@ export function mountWatermarkTool(container) {
 
               <div class="grid grid-cols-[1fr_auto] items-end gap-3">
                 <div>
-                  <label for="wm-font-size" class="field-label">Ukuran (pt)</label>
+                  <label for="wm-font-size" class="field-label">Ukuran teks</label>
                   <input id="wm-font-size" type="number" min="12" max="120" value="44" class="field-input font-mono-tech text-sm">
                 </div>
                 <div>
@@ -133,7 +133,7 @@ export function mountWatermarkTool(container) {
                 <label for="wm-position" class="field-label">Posisi</label>
                 <select id="wm-position" class="field-select text-sm">
                   <option value="center" selected>Tengah</option>
-                  <option value="tile">Pola Berulang (Tile)</option>
+                  <option value="tile">Berulang di seluruh halaman</option>
                   <option value="top-left">Atas Kiri</option>
                   <option value="top-right">Atas Kanan</option>
                   <option value="bottom-left">Bawah Kiri</option>
@@ -142,7 +142,7 @@ export function mountWatermarkTool(container) {
               </div>
 
               <div data-wm-density-wrap class="hidden">
-                <label for="wm-density" class="field-label">Kepadatan Pola Tile</label>
+                <label for="wm-density" class="field-label">Jarak pola</label>
                 <select id="wm-density" class="field-select text-sm">
                   <option value="dense">Rapat</option>
                   <option value="medium" selected>Sedang</option>
@@ -259,8 +259,8 @@ export function mountWatermarkTool(container) {
     } catch {
       renderStatusBanner(errorEl, {
         type: "error",
-        title: "Gagal membuka PDF",
-        detail: "File PDF mungkin terkunci kata sandi atau rusak.",
+        title: "Gagal membuka file PDF",
+        detail: "Pastikan file PDF tidak terkunci kata sandi atau rusak.",
         dismissible: true
       });
     }
@@ -421,7 +421,7 @@ export function mountWatermarkTool(container) {
     runBtn.disabled = true;
     renderStatusBanner(errorEl, null);
     renderResultPanel(resultEl, null);
-    renderProgressPanel(progressEl, { label: "Menerapkan watermark pada dokumen...", percent: 40 });
+    renderProgressPanel(progressEl, { label: "Menambahkan watermark...", percent: 40 });
 
     try {
       const { PDFDocument, StandardFonts, degrees, rgb } = ensurePdfLib();
@@ -510,26 +510,26 @@ export function mountWatermarkTool(container) {
 
       renderProgressPanel(progressEl, null);
       renderResultPanel(resultEl, {
-        title: "Watermark berhasil diterapkan",
+        title: "Watermark berhasil ditambahkan",
         subtitle: `File ${filename} siap diunduh.`,
         metaItems: [
           { label: "Halaman Diberi Tanda", value: `${targetPages.length} hal` },
           { label: "Jenis", value: wmType === "text" ? "Teks" : "Gambar" },
           { label: "Ukuran Hasil", value: formatBytes(blob.size) }
         ],
-        downloadLabel: "Unduh PDF Hasil",
+        downloadLabel: "Unduh PDF",
         onDownload: () => downloadBlob(blob, filename),
         onReset: resetAll
       });
 
       downloadBlob(blob, filename);
-      showToast("Watermark berhasil ditambahkan ke PDF.", "success");
+      showToast("Watermark berhasil ditambahkan.", "success");
     } catch (err) {
       renderProgressPanel(progressEl, null);
       renderStatusBanner(errorEl, {
         type: "error",
-        title: "Gagal menerapkan watermark",
-        detail: err?.message || "Pastikan teks hanya menggunakan karakter standar dan file tidak rusak.",
+        title: "Gagal menambahkan watermark",
+        detail: err?.message || "Pastikan teks tidak menggunakan simbol khusus dan file tidak rusak.",
         dismissible: true
       });
     } finally {
@@ -577,7 +577,7 @@ export function mountWatermarkTool(container) {
     const file = logoInput.files?.[0];
     if (!file) return;
     if (!isImageFile(file)) {
-      renderStatusBanner(errorEl, { type: "error", title: "Format logo tidak didukung", detail: "Gunakan gambar JPG, PNG, atau WebP.", dismissible: true });
+      renderStatusBanner(errorEl, { type: "error", title: "File logo tidak didukung", detail: "Pilih gambar berformat JPG, PNG, atau WebP.", dismissible: true });
       logoInput.value = "";
       return;
     }
