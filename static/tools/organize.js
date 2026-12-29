@@ -21,7 +21,6 @@ import {
 const VISUAL_CONFIG = {
   organize: {
     panelTitle: "Pengaturan Urutan",
-    helperNote: "Tarik kartu halaman atau gunakan tombol panah untuk mengubah urutan, lalu simpan.",
     saveLabel: "Simpan Urutan PDF",
     progressLabel: "Menyusun ulang halaman PDF...",
     resultTitle: "Urutan halaman PDF tersimpan",
@@ -29,7 +28,6 @@ const VISUAL_CONFIG = {
   },
   rotate: {
     panelTitle: "Pengaturan Rotasi",
-    helperNote: "Putar halaman satu per satu pada pratinjau atau gunakan tombol putar semua.",
     saveLabel: "Simpan Rotasi PDF",
     progressLabel: "Menerapkan rotasi halaman PDF...",
     resultTitle: "Rotasi halaman PDF tersimpan",
@@ -75,7 +73,6 @@ function mountVisualPageTool(container, mode) {
 
           <aside class="tool-config-panel folioz-card space-y-4 p-4 sm:p-5">
             <h2 class="text-base font-semibold text-ink">${cfg.panelTitle}</h2>
-            <p class="text-sm text-muted">${cfg.helperNote}</p>
 
             ${isRotateMode ? `
               <div class="grid grid-cols-2 gap-2">

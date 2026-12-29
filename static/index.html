@@ -172,18 +172,20 @@
 
     <!-- Focused Tool Workspace View -->
     <section id="workspace-view" data-has-files="false" class="hidden view-fade">
-      <div class="workspace-shell mx-auto max-w-[980px] px-4 py-5 sm:px-6 sm:py-6">
-        <div class="mb-2">
-          <a href="#home" class="btn-ghost -ml-3 text-sm text-muted-neutral hover:text-ink">
-            <i data-lucide="arrow-left" class="h-4 w-4" aria-hidden="true"></i>
+      <div class="workspace-shell mx-auto max-w-[980px] px-4 py-4 sm:px-6 sm:py-5">
+        <div class="workspace-top">
+          <a href="#home" class="back-link">
+            <i data-lucide="arrow-left" class="back-link-icon h-4 w-4" aria-hidden="true"></i>
             <span>Semua Alat</span>
           </a>
-        </div>
 
-        <header id="workspace-header" class="workspace-header">
-          <h1 id="tool-title" class="text-3xl font-bold tracking-tight text-ink sm:text-[2.25rem]"></h1>
-          <p id="tool-description" class="workspace-desc mt-2 text-sm text-muted sm:text-base"></p>
-        </header>
+          <span class="workspace-divider" aria-hidden="true"></span>
+
+          <header id="workspace-header" class="workspace-header">
+            <h1 id="tool-title" class="text-3xl font-bold tracking-tight text-ink sm:text-[2.25rem]"></h1>
+            <p id="tool-description" class="workspace-desc mt-2 text-sm text-muted sm:text-base"></p>
+          </header>
+        </div>
 
         <div id="tool-mount"></div>
       </div>
