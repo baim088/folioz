@@ -18,7 +18,30 @@ import {
   stripExtension
 } from "/static/app.js";
 
-export function mountOrganizeTool(container) {
+const VISUAL_CONFIG = {
+  organize: {
+    dropTitle: "Tarik 1 file PDF untuk diatur urutannya",
+    dropSubtitle: "Pratinjau tiap halaman akan muncul agar Anda mudah menggeser urutan atau membuang halaman.",
+    helperNote: "Tarik kartu halaman atau gunakan tombol panah untuk mengubah urutan.",
+    saveLabel: "Simpan Urutan PDF",
+    progressLabel: "Menyusun ulang halaman PDF...",
+    resultTitle: "Urutan halaman PDF tersimpan",
+    fileSuffix: "organized"
+  },
+  rotate: {
+    dropTitle: "Tarik 1 file PDF untuk diputar halamannya",
+    dropSubtitle: "Putar halaman satu per satu atau putar semua halaman sekaligus 90 derajat.",
+    helperNote: "Klik tombol putar pada masing-masing halaman atau gunakan tombol putar semua di atas.",
+    saveLabel: "Simpan Rotasi PDF",
+    progressLabel: "Menerapkan rotasi halaman PDF...",
+    resultTitle: "Rotasi halaman PDF tersimpan",
+    fileSuffix: "rotated"
+  }
+};
+
+function mountVisualPageTool(container, mode) {
+  const cfg = VISUAL_CONFIG[mode];
+  const isRotateMode = mode === "rotate";
   let activeFile = null;
   let pages = [];
   let renderToken = 0;
@@ -26,73 +49,75 @@ export function mountOrganizeTool(container) {
 
   container.innerHTML = `
     <div class="space-y-5">
-      <div data-org-error></div>
-      <div data-org-dropzone></div>
+      <div data-vis-error></div>
+      <div data-vis-dropzone></div>
 
-      <section data-org-workspace class="hidden space-y-5">
+      <section data-vis-workspace class="hidden space-y-5">
         <div class="folioz-card flex flex-wrap items-center justify-between gap-3 p-4">
           <div class="min-w-0">
-            <p data-org-filename class="truncate text-sm font-semibold text-ink"></p>
-            <p data-org-summary class="font-mono-tech mt-0.5 text-xs text-muted"></p>
+            <p data-vis-filename class="truncate text-sm font-semibold text-ink"></p>
+            <p data-vis-summary class="font-mono-tech mt-0.5 text-xs text-muted"></p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <button type="button" data-org-rot-all-left class="btn-secondary text-sm">
-              <i data-lucide="rotate-ccw" class="h-4 w-4" aria-hidden="true"></i>
-              <span>Putar Semua Kiri</span>
-            </button>
-            <button type="button" data-org-rot-all-right class="btn-secondary text-sm">
-              <i data-lucide="rotate-cw" class="h-4 w-4" aria-hidden="true"></i>
-              <span>Putar Semua Kanan</span>
-            </button>
-            <button type="button" data-org-reset-order class="btn-ghost text-sm">
+            ${isRotateMode ? `
+              <button type="button" data-vis-rot-all-left class="btn-secondary text-sm">
+                <i data-lucide="rotate-ccw" class="h-4 w-4" aria-hidden="true"></i>
+                <span>Putar Semua Kiri</span>
+              </button>
+              <button type="button" data-vis-rot-all-right class="btn-secondary text-sm">
+                <i data-lucide="rotate-cw" class="h-4 w-4" aria-hidden="true"></i>
+                <span>Putar Semua Kanan</span>
+              </button>
+            ` : ""}
+            <button type="button" data-vis-reset-edits class="btn-ghost text-sm">
               <i data-lucide="undo-2" class="h-4 w-4" aria-hidden="true"></i>
               <span>Reset</span>
             </button>
-            <button type="button" data-org-clear class="btn-ghost btn-ghost-danger text-sm">
+            <button type="button" data-vis-clear class="btn-ghost btn-ghost-danger text-sm">
               <i data-lucide="trash-2" class="h-4 w-4" aria-hidden="true"></i>
               <span>Ganti File</span>
             </button>
           </div>
         </div>
 
-        <div data-org-progress></div>
+        <div data-vis-progress></div>
 
         <div
-          data-org-grid
+          data-vis-grid
           class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
           aria-label="Daftar pratinjau halaman PDF"
         ></div>
 
         <div class="folioz-card flex flex-wrap items-center justify-between gap-3 p-4">
-          <p class="text-sm text-muted">Tarik kartu halaman atau gunakan tombol panah untuk mengubah urutan.</p>
-          <button type="button" data-org-save class="btn-primary w-full sm:w-auto">
+          <p class="text-sm text-muted">${cfg.helperNote}</p>
+          <button type="button" data-vis-save class="btn-primary w-full sm:w-auto">
             <i data-lucide="save" class="h-4 w-4" aria-hidden="true"></i>
-            <span>Simpan Perubahan PDF</span>
+            <span>${cfg.saveLabel}</span>
           </button>
         </div>
       </section>
 
-      <div data-org-result></div>
+      <div data-vis-result></div>
     </div>
   `;
 
-  const errorEl = container.querySelector("[data-org-error]");
-  const dzEl = container.querySelector("[data-org-dropzone]");
-  const workspaceEl = container.querySelector("[data-org-workspace]");
-  const filenameEl = container.querySelector("[data-org-filename]");
-  const summaryEl = container.querySelector("[data-org-summary]");
-  const progressEl = container.querySelector("[data-org-progress]");
-  const gridEl = container.querySelector("[data-org-grid]");
-  const resultEl = container.querySelector("[data-org-result]");
-  const saveBtn = container.querySelector("[data-org-save]");
+  const errorEl = container.querySelector("[data-vis-error]");
+  const dzEl = container.querySelector("[data-vis-dropzone]");
+  const workspaceEl = container.querySelector("[data-vis-workspace]");
+  const filenameEl = container.querySelector("[data-vis-filename]");
+  const summaryEl = container.querySelector("[data-vis-summary]");
+  const progressEl = container.querySelector("[data-vis-progress]");
+  const gridEl = container.querySelector("[data-vis-grid]");
+  const resultEl = container.querySelector("[data-vis-result]");
+  const saveBtn = container.querySelector("[data-vis-save]");
 
   const dropzone = createDropzone(dzEl, {
     accept: ".pdf,application/pdf",
     multiple: false,
-    title: "Tarik 1 file PDF untuk diatur urutan & rotasinya",
-    subtitle: "Setiap halaman akan ditampilkan sebagai thumbnail agar mudah diputar atau dipindahkan.",
+    title: cfg.dropTitle,
+    subtitle: cfg.dropSubtitle,
     buttonLabel: "Pilih File PDF",
-    hint: "Format: .pdf | Pratinjau dirender lokal dengan pdf.js",
+    hint: "Format: PDF | Pratinjau halaman tampil otomatis",
     validateFile: isPdfFile,
     onError: (msg) => renderStatusBanner(errorEl, { type: "error", title: "File ditolak", detail: msg, dismissible: true }),
     onFiles: handleFileSelected
@@ -147,7 +172,7 @@ export function mountOrganizeTool(container) {
         if (currentToken !== renderToken) return;
 
         renderProgressPanel(progressEl, {
-          label: `Merender pratinjau halaman ${i} dari ${pageCount}...`,
+          label: `Menyiapkan pratinjau halaman ${i} dari ${pageCount}...`,
           percent: Math.round((i / pageCount) * 100)
         });
 
@@ -185,7 +210,7 @@ export function mountOrganizeTool(container) {
       renderStatusBanner(errorEl, {
         type: "error",
         title: "Gagal memuat pratinjau PDF",
-        detail: "Pastikan file PDF tidak dikunci password dan tidak rusak.",
+        detail: "Pastikan file PDF tidak dikunci kata sandi dan tidak rusak.",
         dismissible: true
       });
     } finally {
@@ -205,10 +230,15 @@ export function mountOrganizeTool(container) {
 
   function updateSummary() {
     if (!activeFile) return;
-    const activeCount = pages.filter((p) => !p.deleted).length;
-    const rotatedCount = pages.filter((p) => !p.deleted && p.deltaRotation !== 0).length;
-    summaryEl.textContent = `${activeCount}/${activeFile.pageCount} halaman aktif | ${rotatedCount} diputar | ${formatBytes(activeFile.size)}`;
-    saveBtn.disabled = isProcessing || activeCount === 0;
+    if (isRotateMode) {
+      const rotatedCount = pages.filter((p) => p.deltaRotation !== 0).length;
+      summaryEl.textContent = `${activeFile.pageCount} halaman | ${rotatedCount} diputar | ${formatBytes(activeFile.size)}`;
+      saveBtn.disabled = isProcessing;
+    } else {
+      const activeCount = pages.filter((p) => !p.deleted).length;
+      summaryEl.textContent = `${activeCount}/${activeFile.pageCount} halaman aktif | ${formatBytes(activeFile.size)}`;
+      saveBtn.disabled = isProcessing || activeCount === 0;
+    }
   }
 
   function handleMove(fromPos, toPos) {
@@ -222,35 +252,41 @@ export function mountOrganizeTool(container) {
     gridEl.innerHTML = pages
       .map((entry, pos) => {
         const displayAngle = ((entry.deltaRotation % 360) + 360) % 360;
-        return `
-          <article
-            draggable="true"
-            data-pos="${pos}"
-            class="folioz-card flex flex-col justify-between p-3 ${entry.deleted ? "opacity-55 border-[#DC3545]" : ""}"
-          >
-            <div class="mb-2 flex items-center justify-between gap-2">
-              <span class="font-mono-tech text-xs font-medium text-ink">
-                #${pos + 1} <span class="text-muted">(asal ${entry.originalIndex + 1})</span>
-              </span>
-              <span class="font-mono-tech rounded-sm bg-subtle px-1.5 py-0.5 text-[11px] text-muted-neutral">
-                ${entry.deleted ? "Dihapus" : `${displayAngle}°`}
-              </span>
-            </div>
+        const badgeText = isRotateMode
+          ? `${displayAngle}°`
+          : entry.deleted
+            ? "Dihapus"
+            : `Asal ${entry.originalIndex + 1}`;
 
-            <div class="relative flex aspect-[3/4] w-full items-center justify-center overflow-hidden rounded-sm border border-[#DEE2E6] bg-subtle p-2">
-              <div data-skeleton="${entry.originalIndex}" class="skeleton-shimmer h-full w-full ${entry.thumbUrl ? "hidden" : ""}"></div>
-              <img
-                data-orig="${entry.originalIndex}"
-                src="${entry.thumbUrl || ""}"
-                alt="Pratinjau halaman ${entry.originalIndex + 1}"
-                width="260"
-                height="346"
-                style="transform: rotate(${entry.deltaRotation}deg);"
-                class="${entry.thumbUrl ? "" : "hidden"} max-h-full max-w-full object-contain transition-transform duration-200 ease-out"
+        const controlsHtml = isRotateMode
+          ? `
+            <div class="mt-3 flex items-center justify-center gap-2 border-t border-[#DEE2E6] pt-2">
+              <button
+                type="button"
+                data-action="rot-ccw"
+                data-pos="${pos}"
+                class="btn-ghost flex-1"
+                aria-label="Putar halaman ${entry.originalIndex + 1} ke kiri 90 derajat"
+                title="Putar kiri 90 derajat"
               >
+                <i data-lucide="rotate-ccw" class="h-4 w-4" aria-hidden="true"></i>
+                <span class="text-xs">Kiri</span>
+              </button>
+              <button
+                type="button"
+                data-action="rot-cw"
+                data-pos="${pos}"
+                class="btn-ghost flex-1"
+                aria-label="Putar halaman ${entry.originalIndex + 1} ke kanan 90 derajat"
+                title="Putar kanan 90 derajat"
+              >
+                <i data-lucide="rotate-cw" class="h-4 w-4" aria-hidden="true"></i>
+                <span class="text-xs">Kanan</span>
+              </button>
             </div>
-
-            <div class="mt-3 flex flex-wrap items-center justify-between gap-1 border-t border-[#DEE2E6] pt-2">
+          `
+          : `
+            <div class="mt-3 flex items-center justify-between gap-1 border-t border-[#DEE2E6] pt-2">
               <div class="flex items-center gap-1">
                 <button
                   type="button"
@@ -275,48 +311,52 @@ export function mountOrganizeTool(container) {
                   <i data-lucide="chevron-right" class="h-4 w-4" aria-hidden="true"></i>
                 </button>
               </div>
-
-              <div class="flex items-center gap-1">
-                <button
-                  type="button"
-                  data-action="rot-ccw"
-                  data-pos="${pos}"
-                  class="btn-ghost px-2"
-                  ${entry.deleted ? "disabled" : ""}
-                  aria-label="Putar halaman ${entry.originalIndex + 1} ke kiri 90 derajat"
-                  title="Putar kiri 90 derajat"
-                >
-                  <i data-lucide="rotate-ccw" class="h-4 w-4" aria-hidden="true"></i>
-                </button>
-                <button
-                  type="button"
-                  data-action="rot-cw"
-                  data-pos="${pos}"
-                  class="btn-ghost px-2"
-                  ${entry.deleted ? "disabled" : ""}
-                  aria-label="Putar halaman ${entry.originalIndex + 1} ke kanan 90 derajat"
-                  title="Putar kanan 90 derajat"
-                >
-                  <i data-lucide="rotate-cw" class="h-4 w-4" aria-hidden="true"></i>
-                </button>
-                <button
-                  type="button"
-                  data-action="toggle-delete"
-                  data-pos="${pos}"
-                  class="btn-ghost px-2 ${entry.deleted ? "text-brand-fill" : "btn-ghost-danger"}"
-                  aria-label="${entry.deleted ? `Pulihkan halaman ${entry.originalIndex + 1}` : `Hapus halaman ${entry.originalIndex + 1}`}"
-                  title="${entry.deleted ? "Pulihkan halaman" : "Hapus halaman"}"
-                >
-                  <i data-lucide="${entry.deleted ? "undo-2" : "trash-2"}" class="h-4 w-4" aria-hidden="true"></i>
-                </button>
-              </div>
+              <button
+                type="button"
+                data-action="toggle-delete"
+                data-pos="${pos}"
+                class="btn-ghost px-2 ${entry.deleted ? "text-brand-fill" : "btn-ghost-danger"}"
+                aria-label="${entry.deleted ? `Pulihkan halaman ${entry.originalIndex + 1}` : `Hapus halaman ${entry.originalIndex + 1}`}"
+                title="${entry.deleted ? "Pulihkan halaman" : "Hapus halaman"}"
+              >
+                <i data-lucide="${entry.deleted ? "undo-2" : "trash-2"}" class="h-4 w-4" aria-hidden="true"></i>
+              </button>
             </div>
+          `;
+
+        return `
+          <article
+            ${isRotateMode ? "" : 'draggable="true"'}
+            data-pos="${pos}"
+            class="folioz-card flex flex-col justify-between p-3 ${entry.deleted ? "opacity-55 border-[#DC3545]" : ""}"
+          >
+            <div class="mb-2 flex items-center justify-between gap-2">
+              <span class="font-mono-tech text-xs font-medium text-ink">Halaman ${pos + 1}</span>
+              <span class="font-mono-tech rounded-sm bg-subtle px-1.5 py-0.5 text-[11px] text-muted-neutral">${badgeText}</span>
+            </div>
+
+            <div class="relative flex aspect-[3/4] w-full items-center justify-center overflow-hidden rounded-sm border border-[#DEE2E6] bg-subtle p-2">
+              <div data-skeleton="${entry.originalIndex}" class="skeleton-shimmer h-full w-full ${entry.thumbUrl ? "hidden" : ""}"></div>
+              <img
+                data-orig="${entry.originalIndex}"
+                src="${entry.thumbUrl || ""}"
+                alt="Pratinjau halaman ${entry.originalIndex + 1}"
+                width="260"
+                height="346"
+                style="transform: rotate(${entry.deltaRotation}deg);"
+                class="${entry.thumbUrl ? "" : "hidden"} max-h-full max-w-full object-contain transition-transform duration-200 ease-out"
+              >
+            </div>
+
+            ${controlsHtml}
           </article>
         `;
       })
       .join("");
 
-    bindDragReorder(gridEl, "article[data-pos]", "data-pos", handleMove);
+    if (!isRotateMode) {
+      bindDragReorder(gridEl, "article[data-pos]", "data-pos", handleMove);
+    }
 
     gridEl.querySelectorAll("button[data-action]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -345,7 +385,7 @@ export function mountOrganizeTool(container) {
     refreshIcons(gridEl);
   }
 
-  async function saveOrganizedPdf() {
+  async function savePdf() {
     if (!activeFile || isProcessing) return;
     const activePages = pages.filter((p) => !p.deleted);
     if (activePages.length === 0) {
@@ -365,7 +405,7 @@ export function mountOrganizeTool(container) {
 
     try {
       const { PDFDocument, degrees } = ensurePdfLib();
-      renderProgressPanel(progressEl, { label: "Menerapkan urutan dan rotasi halaman...", percent: 45 });
+      renderProgressPanel(progressEl, { label: cfg.progressLabel, percent: 45 });
 
       const srcDoc = await PDFDocument.load(activeFile.bytes);
       const outDoc = await PDFDocument.create();
@@ -386,16 +426,20 @@ export function mountOrganizeTool(container) {
       renderProgressPanel(progressEl, { label: "Menyimpan file PDF...", percent: 90 });
       const outBytes = await outDoc.save();
       const blob = new Blob([outBytes], { type: "application/pdf" });
-      const filename = sanitizeFilename(`${activeFile.baseName}-organized.pdf`, "folioz-organized.pdf", ".pdf");
+      const filename = sanitizeFilename(`${activeFile.baseName}-${cfg.fileSuffix}.pdf`, `folioz-${cfg.fileSuffix}.pdf`, ".pdf");
       renderProgressPanel(progressEl, null);
 
+      const secondMeta = isRotateMode
+        ? { label: "Halaman Diputar", value: `${activePages.filter((p) => p.deltaRotation !== 0).length} hal` }
+        : { label: "Halaman Dihapus", value: `${pages.length - activePages.length} hal` };
+
       renderResultPanel(resultEl, {
-        title: "Susunan dan rotasi PDF tersimpan",
+        title: cfg.resultTitle,
         subtitle: `File ${filename} siap diunduh.`,
         metaItems: [
-          { label: "Halaman Output", value: `${activePages.length} hal` },
-          { label: "Halaman Dihapus", value: `${pages.length - activePages.length} hal` },
-          { label: "Ukuran Output", value: formatBytes(blob.size) }
+          { label: "Halaman Hasil", value: `${activePages.length} hal` },
+          secondMeta,
+          { label: "Ukuran Hasil", value: formatBytes(blob.size) }
         ],
         downloadLabel: "Unduh PDF Hasil",
         onDownload: () => downloadBlob(blob, filename),
@@ -403,7 +447,7 @@ export function mountOrganizeTool(container) {
       });
 
       downloadBlob(blob, filename);
-      showToast("PDF berhasil disusun ulang dan diunduh.", "success");
+      showToast(`${cfg.resultTitle}.`, "success");
     } catch (err) {
       renderProgressPanel(progressEl, null);
       renderStatusBanner(errorEl, {
@@ -431,21 +475,21 @@ export function mountOrganizeTool(container) {
     renderResultPanel(resultEl, null);
   }
 
-  container.querySelector("[data-org-rot-all-left]").addEventListener("click", () => {
+  container.querySelector("[data-vis-rot-all-left]")?.addEventListener("click", () => {
     pages.forEach((p) => {
-      if (!p.deleted) p.deltaRotation = (p.deltaRotation - 90 + 360) % 360;
+      p.deltaRotation = (p.deltaRotation - 90 + 360) % 360;
     });
     renderGrid();
   });
 
-  container.querySelector("[data-org-rot-all-right]").addEventListener("click", () => {
+  container.querySelector("[data-vis-rot-all-right]")?.addEventListener("click", () => {
     pages.forEach((p) => {
-      if (!p.deleted) p.deltaRotation = (p.deltaRotation + 90) % 360;
+      p.deltaRotation = (p.deltaRotation + 90) % 360;
     });
     renderGrid();
   });
 
-  container.querySelector("[data-org-reset-order]").addEventListener("click", () => {
+  container.querySelector("[data-vis-reset-edits]").addEventListener("click", () => {
     pages.sort((a, b) => a.originalIndex - b.originalIndex);
     pages.forEach((p) => {
       p.deltaRotation = 0;
@@ -454,8 +498,8 @@ export function mountOrganizeTool(container) {
     renderGrid();
   });
 
-  container.querySelector("[data-org-clear]").addEventListener("click", resetAll);
-  saveBtn.addEventListener("click", saveOrganizedPdf);
+  container.querySelector("[data-vis-clear]").addEventListener("click", resetAll);
+  saveBtn.addEventListener("click", savePdf);
 
   return () => {
     renderToken += 1;
@@ -464,4 +508,12 @@ export function mountOrganizeTool(container) {
     activeFile = null;
     pages = [];
   };
+}
+
+export function mountOrganizeTool(container) {
+  return mountVisualPageTool(container, "organize");
+}
+
+export function mountRotateTool(container) {
+  return mountVisualPageTool(container, "rotate");
 }
