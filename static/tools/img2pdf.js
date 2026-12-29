@@ -32,25 +32,32 @@ export function mountImg2PdfTool(container) {
   container.innerHTML = `
     <div class="space-y-5">
       <div data-i2p-error></div>
-      <div data-i2p-dropzone></div>
+      <div data-i2p-dropzone-empty></div>
+      <div data-i2p-progress></div>
+      <div data-i2p-result></div>
 
-      <section data-i2p-workspace class="hidden space-y-5">
-        <div class="folioz-card p-4 sm:p-5">
-          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#DEE2E6] pb-3">
-            <div>
-              <h2 class="text-base font-semibold text-ink">Daftar Gambar</h2>
-              <p data-i2p-summary class="font-mono-tech mt-0.5 text-xs text-muted"></p>
+      <section data-i2p-workspace class="hidden">
+        <div class="tool-split-layout">
+          <div class="space-y-4">
+            <div data-i2p-dropzone-compact></div>
+            <div class="folioz-card p-4 sm:p-5">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#DEE2E6] pb-3">
+                <h2 class="text-base font-semibold text-ink">Daftar Gambar</h2>
+                <button type="button" data-i2p-clear class="btn-ghost btn-ghost-danger text-sm">
+                  <i data-lucide="trash-2" class="h-4 w-4" aria-hidden="true"></i>
+                  <span>Hapus Semua</span>
+                </button>
+              </div>
+              <ul data-i2p-list class="mt-3 space-y-2" aria-label="Daftar gambar untuk dikonversi ke PDF"></ul>
             </div>
-            <button type="button" data-i2p-clear class="btn-ghost btn-ghost-danger text-sm">
-              <i data-lucide="trash-2" class="h-4 w-4" aria-hidden="true"></i>
-              <span>Hapus Semua</span>
-            </button>
           </div>
-          <ul data-i2p-list class="mt-3 space-y-2" aria-label="Daftar gambar untuk dikonversi ke PDF"></ul>
-        </div>
 
-        <div class="folioz-card space-y-4 p-4 sm:p-5">
-          <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <aside class="tool-config-panel folioz-card space-y-4 p-4 sm:p-5">
+            <div>
+              <h2 class="text-base font-semibold text-ink">Pengaturan Halaman</h2>
+              <p data-i2p-summary class="font-mono-tech mt-1 text-xs text-muted"></p>
+            </div>
+
             <div>
               <label for="i2p-page-size" class="field-label">Ukuran Halaman</label>
               <select id="i2p-page-size" class="field-select text-sm">
@@ -77,9 +84,7 @@ export function mountImg2PdfTool(container) {
                 <option value="20">Normal (20 mm)</option>
               </select>
             </div>
-          </div>
 
-          <div class="grid grid-cols-1 gap-4 border-t border-[#DEE2E6] pt-4 sm:grid-cols-[1fr_auto] sm:items-end">
             <div>
               <label for="i2p-output-name" class="field-label">Nama file hasil</label>
               <input
@@ -90,21 +95,25 @@ export function mountImg2PdfTool(container) {
                 class="field-input font-mono-tech text-sm"
               >
             </div>
-            <button type="button" data-i2p-run class="btn-primary w-full sm:w-auto">
-              <i data-lucide="file-output" class="h-4 w-4" aria-hidden="true"></i>
-              <span>Buat PDF</span>
-            </button>
-          </div>
+
+            <div class="border-t border-[#DEE2E6] pt-4">
+              <button type="button" data-i2p-run class="btn-primary w-full">
+                <i data-lucide="file-output" class="h-4 w-4" aria-hidden="true"></i>
+                <span>Buat PDF</span>
+              </button>
+            </div>
+          </aside>
         </div>
       </section>
-
-      <div data-i2p-progress></div>
-      <div data-i2p-result></div>
     </div>
   `;
 
   const errorEl = container.querySelector("[data-i2p-error]");
-  const dzEl = container.querySelector("[data-i2p-dropzone]");
+  const dzEmptySlot = container.querySelector("[data-i2p-dropzone-empty]");
+  const dzCompactSlot = container.querySelector("[data-i2p-dropzone-compact]");
+  const dzHost = document.createElement("div");
+  dzEmptySlot.appendChild(dzHost);
+
   const workspaceEl = container.querySelector("[data-i2p-workspace]");
   const summaryEl = container.querySelector("[data-i2p-summary]");
   const listEl = container.querySelector("[data-i2p-list]");
@@ -116,14 +125,11 @@ export function mountImg2PdfTool(container) {
   const progressEl = container.querySelector("[data-i2p-progress]");
   const resultEl = container.querySelector("[data-i2p-result]");
 
-  const dropzone = createDropzone(dzEl, {
+  const dropzone = createDropzone(dzHost, {
     accept: "image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp",
     multiple: true,
     enablePaste: true,
-    title: "Tarik gambar JPG, PNG, atau WebP ke sini",
-    subtitle: "Anda juga dapat menempel gambar langsung dari clipboard dengan Ctrl+V.",
     buttonLabel: "Pilih Gambar",
-    hint: "Format: JPG, PNG, WebP | Mendukung paste Ctrl+V",
     validateFile: isImageFile,
     onError: (msg) => renderStatusBanner(errorEl, { type: "error", title: "Format gambar tidak didukung", detail: msg, dismissible: true }),
     onFiles: handleAddImages
@@ -184,6 +190,11 @@ export function mountImg2PdfTool(container) {
 
   function renderList() {
     const hasItems = images.length > 0;
+    const targetSlot = hasItems ? dzCompactSlot : dzEmptySlot;
+    if (dzHost.parentElement !== targetSlot) {
+      targetSlot.appendChild(dzHost);
+    }
+
     workspaceEl.classList.toggle("hidden", !hasItems);
     dropzone.setCompact(hasItems);
     updateSettingAvailability();

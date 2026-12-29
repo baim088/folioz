@@ -1,11 +1,11 @@
 import {
   createDropzone,
+  createPdfPreviewStage,
   downloadBlob,
   ensurePdfLib,
   formatBytes,
   isPdfFile,
   refreshIcons,
-  renderFileSummaryCard,
   renderProgressPanel,
   renderResultPanel,
   renderStatusBanner,
@@ -29,18 +29,23 @@ function formatNumberLabel(pattern, current, total) {
 
 export function mountPageNumbersTool(container) {
   let activeFile = null;
+  let previewStage = null;
   let isProcessing = false;
 
   container.innerHTML = `
     <div class="space-y-5">
       <div data-pn-error></div>
       <div data-pn-dropzone></div>
+      <div data-pn-progress></div>
+      <div data-pn-result></div>
 
-      <section data-pn-workspace class="hidden space-y-5">
-        <div data-pn-summary></div>
+      <section data-pn-workspace class="hidden">
+        <div class="tool-split-layout">
+          <div data-pn-preview></div>
 
-        <div class="folioz-card space-y-4 p-4 sm:p-5">
-          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <aside class="tool-config-panel folioz-card space-y-4 p-4 sm:p-5">
+            <h2 class="text-base font-semibold text-ink">Pengaturan Nomor Halaman</h2>
+
             <div>
               <label for="pn-position" class="field-label">Posisi Nomor</label>
               <select id="pn-position" class="field-select text-sm">
@@ -63,40 +68,39 @@ export function mountPageNumbersTool(container) {
               </select>
             </div>
 
-            <div>
-              <label for="pn-start" class="field-label">Mulai dari angka</label>
-              <input id="pn-start" type="number" min="1" value="1" class="field-input font-mono-tech text-sm">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="pn-start" class="field-label">Mulai angka</label>
+                <input id="pn-start" type="number" min="1" value="1" class="field-input font-mono-tech text-sm">
+              </div>
+
+              <div>
+                <label for="pn-size" class="field-label">Ukuran (pt)</label>
+                <input id="pn-size" type="number" min="8" max="24" value="11" class="field-input font-mono-tech text-sm">
+              </div>
             </div>
 
-            <div>
-              <label for="pn-size" class="field-label">Ukuran huruf (pt)</label>
-              <input id="pn-size" type="number" min="8" max="24" value="11" class="field-input font-mono-tech text-sm">
-            </div>
-          </div>
-
-          <div class="flex flex-wrap items-center justify-between gap-4 border-t border-[#DEE2E6] pt-4">
             <label class="inline-flex min-h-[44px] items-center gap-2.5 text-sm text-ink">
               <input id="pn-skip-first" type="checkbox" class="h-4 w-4 accent-[#0066D6]">
-              <span>Lewati halaman pertama (cocok untuk sampul)</span>
+              <span>Lewati halaman pertama (sampul)</span>
             </label>
 
-            <button type="button" data-pn-run class="btn-primary w-full sm:w-auto">
-              <i data-lucide="hash" class="h-4 w-4" aria-hidden="true"></i>
-              <span>Tambahkan Nomor Halaman</span>
-            </button>
-          </div>
+            <div class="border-t border-[#DEE2E6] pt-4">
+              <button type="button" data-pn-run class="btn-primary w-full">
+                <i data-lucide="hash" class="h-4 w-4" aria-hidden="true"></i>
+                <span>Tambahkan Nomor Halaman</span>
+              </button>
+            </div>
+          </aside>
         </div>
       </section>
-
-      <div data-pn-progress></div>
-      <div data-pn-result></div>
     </div>
   `;
 
   const errorEl = container.querySelector("[data-pn-error]");
   const dzEl = container.querySelector("[data-pn-dropzone]");
   const workspaceEl = container.querySelector("[data-pn-workspace]");
-  const summaryEl = container.querySelector("[data-pn-summary]");
+  const previewEl = container.querySelector("[data-pn-preview]");
   const positionSelect = container.querySelector("#pn-position");
   const formatSelect = container.querySelector("#pn-format");
   const startInput = container.querySelector("#pn-start");
@@ -109,10 +113,7 @@ export function mountPageNumbersTool(container) {
   const dropzone = createDropzone(dzEl, {
     accept: ".pdf,application/pdf",
     multiple: false,
-    title: "Tarik 1 file PDF untuk diberi nomor halaman",
-    subtitle: "Atur posisi, format penomoran, dan opsi lewati halaman sampul.",
     buttonLabel: "Pilih File PDF",
-    hint: "Format: PDF",
     validateFile: isPdfFile,
     onError: (msg) => renderStatusBanner(errorEl, { type: "error", title: "File ditolak", detail: msg, dismissible: true }),
     onFiles: handlePdfSelected
@@ -138,12 +139,15 @@ export function mountPageNumbersTool(container) {
         bytes
       };
 
-      renderFileSummaryCard(summaryEl, {
+      previewStage?.destroy();
+      previewStage = createPdfPreviewStage(previewEl, {
+        source: activeFile.bytes,
         filename: activeFile.name,
         meta: `${pageCount} halaman | ${formatBytes(activeFile.size)}`,
-        previewSource: activeFile.bytes,
-        onAction: resetAll
+        onReplace: resetAll
       });
+
+      dzEl.classList.add("hidden");
       workspaceEl.classList.remove("hidden");
       dropzone.setCompact(true);
       refreshIcons(workspaceEl);
@@ -243,10 +247,12 @@ export function mountPageNumbersTool(container) {
   }
 
   function resetAll() {
+    previewStage?.destroy();
+    previewStage = null;
     activeFile = null;
     workspaceEl.classList.add("hidden");
+    dzEl.classList.remove("hidden");
     dropzone.setCompact(false);
-    renderFileSummaryCard(summaryEl, null);
     renderStatusBanner(errorEl, null);
     renderProgressPanel(progressEl, null);
     renderResultPanel(resultEl, null);
@@ -255,8 +261,8 @@ export function mountPageNumbersTool(container) {
   runBtn.addEventListener("click", runNumbering);
 
   return () => {
+    previewStage?.destroy();
     dropzone.destroy();
-    renderFileSummaryCard(summaryEl, null);
     activeFile = null;
   };
 }

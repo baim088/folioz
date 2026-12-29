@@ -1,5 +1,6 @@
 import {
   createDropzone,
+  createPdfPreviewStage,
   downloadBlob,
   ensureJsZip,
   ensurePdfLib,
@@ -7,7 +8,6 @@ import {
   isPdfFile,
   parsePageRanges,
   refreshIcons,
-  renderFileSummaryCard,
   renderProgressPanel,
   renderResultPanel,
   renderStatusBanner,
@@ -18,28 +18,25 @@ import {
 
 const MODE_CONFIG = {
   split: {
-    dropTitle: "Tarik 1 file PDF untuk dipecah",
-    dropSubtitle: "Bagi dokumen menjadi beberapa file PDF berdasarkan jumlah halaman per bagian.",
     actionLabel: "Pecah PDF",
     actionIcon: "scissors",
+    panelTitle: "Pengaturan Pecah PDF",
     progressLabel: "Memecah halaman dokumen..."
   },
   extract: {
-    dropTitle: "Tarik 1 file PDF untuk diambil halamannya",
-    dropSubtitle: "Pilih nomor atau rentang halaman yang ingin disimpan ke file PDF baru.",
     fieldLabel: "Halaman yang ingin diambil",
     actionLabel: "Ambil Halaman",
     actionIcon: "file-output",
+    panelTitle: "Pilih Halaman",
     progressLabel: "Mengambil halaman terpilih...",
     resultTitle: "Halaman berhasil diambil",
     fileSuffix: "extracted"
   },
   remove: {
-    dropTitle: "Tarik 1 file PDF untuk dihapus halamannya",
-    dropSubtitle: "Tentukan halaman yang ingin dibuang, lalu unduh dokumen sisanya.",
     fieldLabel: "Halaman yang ingin dihapus",
     actionLabel: "Hapus Halaman",
     actionIcon: "file-minus",
+    panelTitle: "Halaman yang Dihapus",
     progressLabel: "Menghapus halaman terpilih...",
     resultTitle: "Halaman berhasil dihapus",
     fileSuffix: "cleaned"
@@ -50,66 +47,70 @@ function mountPageActionTool(container, mode) {
   const cfg = MODE_CONFIG[mode];
   const isSplit = mode === "split";
   let activeFile = null;
+  let previewStage = null;
   let isProcessing = false;
 
   container.innerHTML = `
     <div class="space-y-5">
       <div data-page-error></div>
       <div data-page-dropzone></div>
-
-      <section data-page-workspace class="hidden space-y-5">
-        <div data-page-summary></div>
-
-        <div class="folioz-card space-y-5 p-4 sm:p-5">
-          ${isSplit ? `
-            <div>
-              <label for="page-chunk-size" class="field-label">Jumlah halaman per file PDF</label>
-              <input
-                id="page-chunk-size"
-                type="number"
-                min="1"
-                value="1"
-                class="field-input font-mono-tech max-w-[220px] text-sm"
-              >
-              <p class="field-help">Isi 1 jika ingin setiap halaman menjadi satu file PDF terpisah dalam arsip ZIP.</p>
-            </div>
-          ` : `
-            <div>
-              <label for="page-range-input" class="field-label">${cfg.fieldLabel}</label>
-              <input
-                id="page-range-input"
-                type="text"
-                placeholder="Contoh: 1-3, 5, 8-10"
-                class="field-input font-mono-tech text-sm"
-              >
-              <p class="field-help">Pisahkan dengan koma. Nomor halaman dimulai dari 1.</p>
-              <p data-page-range-error class="field-error hidden"></p>
-            </div>
-          `}
-
-          <div class="flex flex-wrap items-center justify-between gap-3 border-t border-[#DEE2E6] pt-4">
-            <p data-page-preview class="font-mono-tech text-xs text-muted"></p>
-            <button type="button" data-page-run class="btn-primary w-full sm:w-auto">
-              <i data-lucide="${cfg.actionIcon}" class="h-4 w-4" aria-hidden="true"></i>
-              <span>${cfg.actionLabel}</span>
-            </button>
-          </div>
-        </div>
-      </section>
-
       <div data-page-progress></div>
       <div data-page-result></div>
+
+      <section data-page-workspace class="hidden">
+        <div class="tool-split-layout">
+          <div data-page-preview></div>
+
+          <aside class="tool-config-panel folioz-card space-y-5 p-4 sm:p-5">
+            <h2 class="text-base font-semibold text-ink">${cfg.panelTitle}</h2>
+
+            ${isSplit ? `
+              <div>
+                <label for="page-chunk-size" class="field-label">Jumlah halaman per file PDF</label>
+                <input
+                  id="page-chunk-size"
+                  type="number"
+                  min="1"
+                  value="1"
+                  class="field-input font-mono-tech text-sm"
+                >
+                <p class="field-help">Isi 1 jika ingin setiap halaman menjadi satu file PDF terpisah dalam arsip ZIP.</p>
+              </div>
+            ` : `
+              <div>
+                <label for="page-range-input" class="field-label">${cfg.fieldLabel}</label>
+                <input
+                  id="page-range-input"
+                  type="text"
+                  placeholder="Contoh: 1-3, 5, 8-10"
+                  class="field-input font-mono-tech text-sm"
+                >
+                <p class="field-help">Pisahkan dengan koma. Nomor halaman dimulai dari 1.</p>
+                <p data-page-range-error class="field-error hidden"></p>
+              </div>
+            `}
+
+            <div class="space-y-3 border-t border-[#DEE2E6] pt-4">
+              <p data-page-preview-info class="font-mono-tech text-xs text-muted"></p>
+              <button type="button" data-page-run class="btn-primary w-full">
+                <i data-lucide="${cfg.actionIcon}" class="h-4 w-4" aria-hidden="true"></i>
+                <span>${cfg.actionLabel}</span>
+              </button>
+            </div>
+          </aside>
+        </div>
+      </section>
     </div>
   `;
 
   const errorEl = container.querySelector("[data-page-error]");
   const dzEl = container.querySelector("[data-page-dropzone]");
   const workspaceEl = container.querySelector("[data-page-workspace]");
-  const summaryEl = container.querySelector("[data-page-summary]");
+  const previewEl = container.querySelector("[data-page-preview]");
   const rangeInput = container.querySelector("#page-range-input");
   const rangeErrorEl = container.querySelector("[data-page-range-error]");
   const chunkSizeInput = container.querySelector("#page-chunk-size");
-  const previewEl = container.querySelector("[data-page-preview]");
+  const previewInfoEl = container.querySelector("[data-page-preview-info]");
   const runBtn = container.querySelector("[data-page-run]");
   const progressEl = container.querySelector("[data-page-progress]");
   const resultEl = container.querySelector("[data-page-result]");
@@ -117,14 +118,16 @@ function mountPageActionTool(container, mode) {
   const dropzone = createDropzone(dzEl, {
     accept: ".pdf,application/pdf",
     multiple: false,
-    title: cfg.dropTitle,
-    subtitle: cfg.dropSubtitle,
     buttonLabel: "Pilih File PDF",
-    hint: "Format: PDF",
     validateFile: isPdfFile,
     onError: (msg) => renderStatusBanner(errorEl, { type: "error", title: "File ditolak", detail: msg, dismissible: true }),
     onFiles: handleFileSelected
   });
+
+  function clearPreviewStage() {
+    previewStage?.destroy();
+    previewStage = null;
+  }
 
   async function handleFileSelected(files) {
     const file = files[0];
@@ -147,11 +150,12 @@ function mountPageActionTool(container, mode) {
         bytes
       };
 
-      renderFileSummaryCard(summaryEl, {
+      clearPreviewStage();
+      previewStage = createPdfPreviewStage(previewEl, {
+        source: activeFile.bytes,
         filename: activeFile.name,
         meta: `${pageCount} halaman | ${formatBytes(activeFile.size)}`,
-        previewSource: activeFile.bytes,
-        onAction: resetAll
+        onReplace: resetAll
       });
 
       if (rangeInput) {
@@ -162,6 +166,7 @@ function mountPageActionTool(container, mode) {
         chunkSizeInput.value = "1";
       }
 
+      dzEl.classList.add("hidden");
       workspaceEl.classList.remove("hidden");
       dropzone.setCompact(true);
       updateValidation();
@@ -228,14 +233,14 @@ function mountPageActionTool(container, mode) {
         rangeErrorEl.textContent = state.error || "";
         rangeErrorEl.classList.remove("hidden");
       }
-      previewEl.textContent = isSplit ? (state.error || "") : "";
+      previewInfoEl.textContent = isSplit ? (state.error || "") : "";
       runBtn.disabled = true;
     } else {
       if (rangeInput && rangeErrorEl) {
         rangeInput.removeAttribute("aria-invalid");
         rangeErrorEl.classList.add("hidden");
       }
-      previewEl.textContent = state.summary;
+      previewInfoEl.textContent = state.summary;
       runBtn.disabled = isProcessing;
     }
   }
@@ -363,10 +368,11 @@ function mountPageActionTool(container, mode) {
   }
 
   function resetAll() {
+    clearPreviewStage();
     activeFile = null;
     workspaceEl.classList.add("hidden");
+    dzEl.classList.remove("hidden");
     dropzone.setCompact(false);
-    renderFileSummaryCard(summaryEl, null);
     renderStatusBanner(errorEl, null);
     renderProgressPanel(progressEl, null);
     renderResultPanel(resultEl, null);
@@ -377,8 +383,8 @@ function mountPageActionTool(container, mode) {
   runBtn.addEventListener("click", runAction);
 
   return () => {
+    clearPreviewStage();
     dropzone.destroy();
-    renderFileSummaryCard(summaryEl, null);
     activeFile = null;
   };
 }

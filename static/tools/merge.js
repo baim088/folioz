@@ -27,25 +27,32 @@ export function mountMergeTool(container) {
   container.innerHTML = `
     <div class="space-y-5">
       <div data-merge-error></div>
-      <div data-merge-dropzone></div>
+      <div data-merge-dropzone-empty></div>
+      <div data-merge-progress></div>
+      <div data-merge-result></div>
 
-      <section data-merge-workspace class="hidden space-y-5">
-        <div class="folioz-card p-4 sm:p-5">
-          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#DEE2E6] pb-3">
-            <div>
-              <h2 class="text-base font-semibold text-ink">Urutan Dokumen</h2>
-              <p data-merge-summary class="font-mono-tech mt-0.5 text-xs text-muted"></p>
+      <section data-merge-workspace class="hidden">
+        <div class="tool-split-layout">
+          <div class="space-y-4">
+            <div data-merge-dropzone-compact></div>
+            <div class="folioz-card p-4 sm:p-5">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#DEE2E6] pb-3">
+                <h2 class="text-base font-semibold text-ink">Urutan Dokumen</h2>
+                <button type="button" data-merge-clear class="btn-ghost btn-ghost-danger text-sm">
+                  <i data-lucide="trash-2" class="h-4 w-4" aria-hidden="true"></i>
+                  <span>Hapus Semua</span>
+                </button>
+              </div>
+              <ul data-merge-list class="mt-3 space-y-2" aria-label="Daftar file PDF yang akan digabungkan"></ul>
             </div>
-            <button type="button" data-merge-clear class="btn-ghost btn-ghost-danger text-sm">
-              <i data-lucide="trash-2" class="h-4 w-4" aria-hidden="true"></i>
-              <span>Hapus Semua</span>
-            </button>
           </div>
-          <ul data-merge-list class="mt-3 space-y-2" aria-label="Daftar file PDF yang akan digabungkan"></ul>
-        </div>
 
-        <div class="folioz-card p-4 sm:p-5">
-          <div class="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
+          <aside class="tool-config-panel folioz-card space-y-4 p-4 sm:p-5">
+            <div>
+              <h2 class="text-base font-semibold text-ink">Pengaturan Gabung</h2>
+              <p data-merge-summary class="font-mono-tech mt-1 text-xs text-muted"></p>
+            </div>
+
             <div>
               <label for="merge-output-name" class="field-label">Nama file hasil</label>
               <input
@@ -56,21 +63,25 @@ export function mountMergeTool(container) {
                 class="field-input font-mono-tech text-sm"
               >
             </div>
-            <button type="button" data-merge-run class="btn-primary w-full sm:w-auto">
-              <i data-lucide="layers" class="h-4 w-4" aria-hidden="true"></i>
-              <span>Gabungkan PDF</span>
-            </button>
-          </div>
+
+            <div class="border-t border-[#DEE2E6] pt-4">
+              <button type="button" data-merge-run class="btn-primary w-full">
+                <i data-lucide="layers" class="h-4 w-4" aria-hidden="true"></i>
+                <span>Gabungkan PDF</span>
+              </button>
+            </div>
+          </aside>
         </div>
       </section>
-
-      <div data-merge-progress></div>
-      <div data-merge-result></div>
     </div>
   `;
 
   const errorEl = container.querySelector("[data-merge-error]");
-  const dzEl = container.querySelector("[data-merge-dropzone]");
+  const dzEmptySlot = container.querySelector("[data-merge-dropzone-empty]");
+  const dzCompactSlot = container.querySelector("[data-merge-dropzone-compact]");
+  const dzHost = document.createElement("div");
+  dzEmptySlot.appendChild(dzHost);
+
   const workspaceEl = container.querySelector("[data-merge-workspace]");
   const summaryEl = container.querySelector("[data-merge-summary]");
   const listEl = container.querySelector("[data-merge-list]");
@@ -79,13 +90,10 @@ export function mountMergeTool(container) {
   const progressEl = container.querySelector("[data-merge-progress]");
   const resultEl = container.querySelector("[data-merge-result]");
 
-  const dropzone = createDropzone(dzEl, {
+  const dropzone = createDropzone(dzHost, {
     accept: ".pdf,application/pdf",
     multiple: true,
-    title: "Tarik beberapa file PDF ke sini",
-    subtitle: "Susun urutan dokumen lalu gabungkan menjadi satu file PDF.",
     buttonLabel: "Pilih File PDF",
-    hint: "Format: .pdf | Dapat menambahkan lebih dari satu file",
     validateFile: isPdfFile,
     onError: (msg) => renderStatusBanner(errorEl, { type: "error", title: "File ditolak", detail: msg, dismissible: true }),
     onFiles: handleAddFiles
@@ -176,6 +184,11 @@ export function mountMergeTool(container) {
 
   function renderList() {
     const hasItems = items.length > 0;
+    const targetSlot = hasItems ? dzCompactSlot : dzEmptySlot;
+    if (dzHost.parentElement !== targetSlot) {
+      targetSlot.appendChild(dzHost);
+    }
+
     workspaceEl.classList.toggle("hidden", !hasItems);
     dropzone.setCompact(hasItems);
 

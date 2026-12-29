@@ -1,6 +1,7 @@
 import {
   canvasToBlob,
   createDropzone,
+  createPdfPreviewStage,
   downloadBlob,
   ensureJsZip,
   ensurePdfJs,
@@ -8,7 +9,6 @@ import {
   isPdfFile,
   parsePageRanges,
   refreshIcons,
-  renderFileSummaryCard,
   renderProgressPanel,
   renderResultPanel,
   renderStatusBanner,
@@ -20,6 +20,7 @@ import {
 
 export function mountPdf2ImgTool(container) {
   let activeFile = null;
+  let previewStage = null;
   let renderedOutputs = [];
   let isProcessing = false;
 
@@ -27,12 +28,23 @@ export function mountPdf2ImgTool(container) {
     <div class="space-y-5">
       <div data-p2i-error></div>
       <div data-p2i-dropzone></div>
+      <div data-p2i-progress></div>
+      <div data-p2i-result></div>
 
-      <section data-p2i-workspace class="hidden space-y-5">
-        <div data-p2i-summary></div>
+      <section data-p2i-workspace class="hidden">
+        <div class="tool-split-layout">
+          <div class="space-y-5">
+            <div data-p2i-preview></div>
 
-        <div class="folioz-card space-y-4 p-4 sm:p-5">
-          <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <section data-p2i-gallery-wrap class="hidden space-y-3">
+              <h2 class="text-base font-semibold text-ink">Hasil Render Gambar</h2>
+              <div data-p2i-gallery class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"></div>
+            </section>
+          </div>
+
+          <aside class="tool-config-panel folioz-card space-y-4 p-4 sm:p-5">
+            <h2 class="text-base font-semibold text-ink">Pengaturan Konversi</h2>
+
             <div>
               <label for="p2i-format" class="field-label">Format Gambar</label>
               <select id="p2i-format" class="field-select text-sm">
@@ -57,33 +69,26 @@ export function mountPdf2ImgTool(container) {
               </div>
               <input id="p2i-quality" type="range" min="60" max="100" step="5" value="90" class="w-full accent-[#0066D6]">
             </div>
-          </div>
 
-          <div class="grid grid-cols-1 gap-4 border-t border-[#DEE2E6] pt-4 sm:grid-cols-[1fr_auto] sm:items-end">
             <div>
-              <label for="p2i-range" class="field-label">Halaman yang dirender (kosongkan untuk semua halaman)</label>
+              <label for="p2i-range" class="field-label">Halaman (kosongkan = semua)</label>
               <input
                 id="p2i-range"
                 type="text"
-                placeholder="Semua halaman, atau contoh: 1-3, 5"
+                placeholder="Contoh: 1-3, 5"
                 class="field-input font-mono-tech text-sm"
               >
               <p data-p2i-range-error class="field-error hidden"></p>
             </div>
-            <button type="button" data-p2i-run class="btn-primary w-full sm:w-auto">
-              <i data-lucide="images" class="h-4 w-4" aria-hidden="true"></i>
-              <span>Konversi ke Gambar</span>
-            </button>
-          </div>
+
+            <div class="border-t border-[#DEE2E6] pt-4">
+              <button type="button" data-p2i-run class="btn-primary w-full">
+                <i data-lucide="images" class="h-4 w-4" aria-hidden="true"></i>
+                <span>Konversi ke Gambar</span>
+              </button>
+            </div>
+          </aside>
         </div>
-      </section>
-
-      <div data-p2i-progress></div>
-      <div data-p2i-result></div>
-
-      <section data-p2i-gallery-wrap class="hidden space-y-3">
-        <h2 class="text-base font-semibold text-ink">Pratinjau Hasil Render</h2>
-        <div data-p2i-gallery class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
       </section>
     </div>
   `;
@@ -91,7 +96,7 @@ export function mountPdf2ImgTool(container) {
   const errorEl = container.querySelector("[data-p2i-error]");
   const dzEl = container.querySelector("[data-p2i-dropzone]");
   const workspaceEl = container.querySelector("[data-p2i-workspace]");
-  const summaryEl = container.querySelector("[data-p2i-summary]");
+  const previewEl = container.querySelector("[data-p2i-preview]");
   const formatSelect = container.querySelector("#p2i-format");
   const dpiSelect = container.querySelector("#p2i-dpi");
   const qualityWrap = container.querySelector("[data-p2i-quality-wrap]");
@@ -108,10 +113,7 @@ export function mountPdf2ImgTool(container) {
   const dropzone = createDropzone(dzEl, {
     accept: ".pdf,application/pdf",
     multiple: false,
-    title: "Tarik 1 file PDF untuk diubah menjadi gambar",
-    subtitle: "Pilih format JPG atau PNG, atur DPI, lalu unduh langsung atau dalam bentuk ZIP.",
     buttonLabel: "Pilih File PDF",
-    hint: "Format: .pdf | Output: JPG / PNG (ZIP otomatis jika > 1 halaman)",
     validateFile: isPdfFile,
     onError: (msg) => renderStatusBanner(errorEl, { type: "error", title: "File ditolak", detail: msg, dismissible: true }),
     onFiles: handleFileSelected
@@ -140,17 +142,19 @@ export function mountPdf2ImgTool(container) {
         bytes
       };
 
-      renderFileSummaryCard(summaryEl, {
+      previewStage?.destroy();
+      previewStage = createPdfPreviewStage(previewEl, {
+        source: activeFile.bytes,
         filename: activeFile.name,
         meta: `${pageCount} halaman | ${formatBytes(activeFile.size)}`,
-        previewSource: activeFile.bytes,
-        onAction: resetAll
+        onReplace: resetAll
       });
 
       rangeInput.value = "";
       rangeInput.removeAttribute("aria-invalid");
       rangeErrorEl.classList.add("hidden");
 
+      dzEl.classList.add("hidden");
       workspaceEl.classList.remove("hidden");
       dropzone.setCompact(true);
       refreshIcons(workspaceEl);
@@ -377,11 +381,13 @@ export function mountPdf2ImgTool(container) {
   }
 
   function resetAll() {
+    previewStage?.destroy();
+    previewStage = null;
     clearOutputs();
     activeFile = null;
     workspaceEl.classList.add("hidden");
+    dzEl.classList.remove("hidden");
     dropzone.setCompact(false);
-    renderFileSummaryCard(summaryEl, null);
     renderStatusBanner(errorEl, null);
     renderProgressPanel(progressEl, null);
     renderResultPanel(resultEl, null);
@@ -399,8 +405,8 @@ export function mountPdf2ImgTool(container) {
   runBtn.addEventListener("click", runRender);
 
   return () => {
+    previewStage?.destroy();
     dropzone.destroy();
-    renderFileSummaryCard(summaryEl, null);
     clearOutputs();
     activeFile = null;
   };

@@ -1,5 +1,6 @@
 import {
   createDropzone,
+  createPdfPreviewStage,
   downloadBlob,
   embedAnyImageToPdf,
   ensurePdfLib,
@@ -8,7 +9,6 @@ import {
   isPdfFile,
   parsePageRanges,
   refreshIcons,
-  renderFileSummaryCard,
   renderProgressPanel,
   renderResultPanel,
   renderStatusBanner,
@@ -26,6 +26,7 @@ const COLOR_MAP = {
 
 export function mountWatermarkTool(container) {
   let activeFile = null;
+  let previewStage = null;
   let wmType = "text";
   let logoAsset = null;
   let isProcessing = false;
@@ -34,115 +35,124 @@ export function mountWatermarkTool(container) {
     <div class="space-y-5">
       <div data-wm-error></div>
       <div data-wm-dropzone></div>
-
-      <section data-wm-workspace class="hidden space-y-5">
-        <div data-wm-summary></div>
-
-        <div class="folioz-card space-y-5 p-4 sm:p-5">
-          <fieldset>
-            <legend class="field-label">Jenis Watermark</legend>
-            <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              <label class="flex items-center gap-2.5 rounded-sm border border-[#DEE2E6] p-3 hover:border-brand has-[:checked]:border-brand has-[:checked]:bg-brand-tint">
-                <input type="radio" name="wm-type" value="text" checked>
-                <span class="text-sm font-semibold text-ink">Watermark Teks</span>
-              </label>
-              <label class="flex items-center gap-2.5 rounded-sm border border-[#DEE2E6] p-3 hover:border-brand has-[:checked]:border-brand has-[:checked]:bg-brand-tint">
-                <input type="radio" name="wm-type" value="image">
-                <span class="text-sm font-semibold text-ink">Watermark Gambar / Logo</span>
-              </label>
-            </div>
-          </fieldset>
-
-          <div data-wm-text-panel class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div class="sm:col-span-2">
-              <label for="wm-text" class="field-label">Teks watermark</label>
-              <input id="wm-text" type="text" value="RAHASIA" placeholder="Contoh: DRAFT, RAHASIA, SALINAN" class="field-input text-sm">
-            </div>
-            <div>
-              <label for="wm-font-size" class="field-label">Ukuran huruf (pt)</label>
-              <input id="wm-font-size" type="number" min="12" max="120" value="44" class="field-input font-mono-tech text-sm">
-            </div>
-            <div>
-              <label for="wm-color" class="field-label">Warna teks</label>
-              <select id="wm-color" class="field-select text-sm">
-                <option value="gray" selected>Abu-abu</option>
-                <option value="dark">Hitam</option>
-                <option value="blue">Biru</option>
-                <option value="red">Merah</option>
-              </select>
-            </div>
-          </div>
-
-          <div data-wm-image-panel class="hidden space-y-3">
-            <label for="wm-logo-file" class="field-label">Pilih gambar logo (PNG, JPG, WebP)</label>
-            <div class="flex flex-wrap items-center gap-3">
-              <input id="wm-logo-file" type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" class="field-input max-w-md text-sm">
-              <div data-wm-logo-preview class="hidden flex items-center gap-2 rounded-sm border border-[#DEE2E6] bg-subtle px-3 py-1.5">
-                <img data-wm-logo-img src="" alt="Pratinjau logo watermark" width="32" height="32" class="h-8 w-8 object-contain">
-                <span data-wm-logo-name class="font-mono-tech max-w-[180px] truncate text-xs text-muted-neutral"></span>
-              </div>
-            </div>
-            <div>
-              <div class="mb-1 flex items-center justify-between">
-                <label for="wm-scale" class="text-sm font-medium text-ink">Lebar logo terhadap halaman</label>
-                <span data-wm-scale-val class="font-mono-tech text-xs text-muted">30%</span>
-              </div>
-              <input id="wm-scale" type="range" min="10" max="80" step="5" value="30" class="w-full accent-[#0066D6]">
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 gap-4 border-t border-[#DEE2E6] pt-4 sm:grid-cols-3">
-            <div>
-              <label for="wm-position" class="field-label">Posisi</label>
-              <select id="wm-position" class="field-select text-sm">
-                <option value="center" selected>Tengah halaman</option>
-                <option value="tile">Pola berulang (Tile)</option>
-                <option value="top-left">Atas Kiri</option>
-                <option value="top-right">Atas Kanan</option>
-                <option value="bottom-left">Bawah Kiri</option>
-                <option value="bottom-right">Bawah Kanan</option>
-              </select>
-            </div>
-            <div>
-              <label for="wm-angle" class="field-label">Kemiringan</label>
-              <select id="wm-angle" class="field-select text-sm">
-                <option value="45" selected>Miring 45°</option>
-                <option value="0">Datar 0°</option>
-                <option value="-45">Miring -45°</option>
-              </select>
-            </div>
-            <div>
-              <div class="mb-1.5 flex items-center justify-between">
-                <label for="wm-opacity" class="text-sm font-medium text-ink">Transparansi</label>
-                <span data-wm-opacity-val class="font-mono-tech text-xs text-muted">30%</span>
-              </div>
-              <input id="wm-opacity" type="range" min="10" max="100" step="5" value="30" class="w-full accent-[#0066D6]">
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 gap-4 border-t border-[#DEE2E6] pt-4 sm:grid-cols-[1fr_auto] sm:items-end">
-            <div>
-              <label for="wm-range" class="field-label">Halaman tujuan (kosongkan untuk semua halaman)</label>
-              <input id="wm-range" type="text" placeholder="Semua halaman, atau contoh: 1-3, 5" class="field-input font-mono-tech text-sm">
-              <p data-wm-range-error class="field-error hidden"></p>
-            </div>
-            <button type="button" data-wm-run class="btn-primary w-full sm:w-auto">
-              <i data-lucide="stamp" class="h-4 w-4" aria-hidden="true"></i>
-              <span>Terapkan Watermark</span>
-            </button>
-          </div>
-        </div>
-      </section>
-
       <div data-wm-progress></div>
       <div data-wm-result></div>
+
+      <section data-wm-workspace class="hidden">
+        <div class="tool-split-layout">
+          <div data-wm-preview></div>
+
+          <aside class="tool-config-panel folioz-card space-y-4 p-4 sm:p-5">
+            <h2 class="text-base font-semibold text-ink">Pengaturan Watermark</h2>
+
+            <fieldset>
+              <legend class="field-label">Jenis</legend>
+              <div class="grid grid-cols-2 gap-2">
+                <label class="flex items-center gap-2 rounded-sm border border-[#DEE2E6] p-2.5 text-sm hover:border-brand has-[:checked]:border-brand has-[:checked]:bg-brand-tint">
+                  <input type="radio" name="wm-type" value="text" checked>
+                  <span class="font-medium text-ink">Teks</span>
+                </label>
+                <label class="flex items-center gap-2 rounded-sm border border-[#DEE2E6] p-2.5 text-sm hover:border-brand has-[:checked]:border-brand has-[:checked]:bg-brand-tint">
+                  <input type="radio" name="wm-type" value="image">
+                  <span class="font-medium text-ink">Gambar</span>
+                </label>
+              </div>
+            </fieldset>
+
+            <div data-wm-text-panel class="space-y-3">
+              <div>
+                <label for="wm-text" class="field-label">Teks watermark</label>
+                <input id="wm-text" type="text" value="RAHASIA" placeholder="Contoh: DRAFT, RAHASIA" class="field-input text-sm">
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label for="wm-font-size" class="field-label">Ukuran (pt)</label>
+                  <input id="wm-font-size" type="number" min="12" max="120" value="44" class="field-input font-mono-tech text-sm">
+                </div>
+                <div>
+                  <label for="wm-color" class="field-label">Warna</label>
+                  <select id="wm-color" class="field-select text-sm">
+                    <option value="gray" selected>Abu-abu</option>
+                    <option value="dark">Hitam</option>
+                    <option value="blue">Biru</option>
+                    <option value="red">Merah</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div data-wm-image-panel class="hidden space-y-3">
+              <div>
+                <label for="wm-logo-file" class="field-label">Pilih gambar logo</label>
+                <input id="wm-logo-file" type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" class="field-input text-sm">
+              </div>
+              <div data-wm-logo-preview class="hidden flex items-center gap-2 rounded-sm border border-[#DEE2E6] bg-subtle px-3 py-1.5">
+                <img data-wm-logo-img src="" alt="Pratinjau logo watermark" width="32" height="32" class="h-8 w-8 object-contain">
+                <span data-wm-logo-name class="font-mono-tech truncate text-xs text-muted-neutral"></span>
+              </div>
+              <div>
+                <div class="mb-1 flex items-center justify-between">
+                  <label for="wm-scale" class="text-sm font-medium text-ink">Lebar logo</label>
+                  <span data-wm-scale-val class="font-mono-tech text-xs text-muted">30%</span>
+                </div>
+                <input id="wm-scale" type="range" min="10" max="80" step="5" value="30" class="w-full accent-[#0066D6]">
+              </div>
+            </div>
+
+            <div class="space-y-3 border-t border-[#DEE2E6] pt-4">
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label for="wm-position" class="field-label">Posisi</label>
+                  <select id="wm-position" class="field-select text-sm">
+                    <option value="center" selected>Tengah</option>
+                    <option value="tile">Pola Tile</option>
+                    <option value="top-left">Atas Kiri</option>
+                    <option value="top-right">Atas Kanan</option>
+                    <option value="bottom-left">Bawah Kiri</option>
+                    <option value="bottom-right">Bawah Kanan</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="wm-angle" class="field-label">Sudut</label>
+                  <select id="wm-angle" class="field-select text-sm">
+                    <option value="45" selected>45°</option>
+                    <option value="0">0°</option>
+                    <option value="-45">-45°</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <div class="mb-1 flex items-center justify-between">
+                  <label for="wm-opacity" class="text-sm font-medium text-ink">Transparansi</label>
+                  <span data-wm-opacity-val class="font-mono-tech text-xs text-muted">30%</span>
+                </div>
+                <input id="wm-opacity" type="range" min="10" max="100" step="5" value="30" class="w-full accent-[#0066D6]">
+              </div>
+
+              <div>
+                <label for="wm-range" class="field-label">Halaman tujuan (kosongkan = semua)</label>
+                <input id="wm-range" type="text" placeholder="Contoh: 1-3, 5" class="field-input font-mono-tech text-sm">
+                <p data-wm-range-error class="field-error hidden"></p>
+              </div>
+            </div>
+
+            <div class="border-t border-[#DEE2E6] pt-4">
+              <button type="button" data-wm-run class="btn-primary w-full">
+                <i data-lucide="stamp" class="h-4 w-4" aria-hidden="true"></i>
+                <span>Terapkan Watermark</span>
+              </button>
+            </div>
+          </aside>
+        </div>
+      </section>
     </div>
   `;
 
   const errorEl = container.querySelector("[data-wm-error]");
   const dzEl = container.querySelector("[data-wm-dropzone]");
   const workspaceEl = container.querySelector("[data-wm-workspace]");
-  const summaryEl = container.querySelector("[data-wm-summary]");
+  const previewEl = container.querySelector("[data-wm-preview]");
   const textPanel = container.querySelector("[data-wm-text-panel]");
   const imagePanel = container.querySelector("[data-wm-image-panel]");
   const textInput = container.querySelector("#wm-text");
@@ -167,10 +177,7 @@ export function mountWatermarkTool(container) {
   const dropzone = createDropzone(dzEl, {
     accept: ".pdf,application/pdf",
     multiple: false,
-    title: "Tarik 1 file PDF untuk diberi watermark",
-    subtitle: "Tambahkan tanda air berupa teks atau logo pada seluruh halaman atau halaman pilihan.",
     buttonLabel: "Pilih File PDF",
-    hint: "Format: PDF",
     validateFile: isPdfFile,
     onError: (msg) => renderStatusBanner(errorEl, { type: "error", title: "File ditolak", detail: msg, dismissible: true }),
     onFiles: handlePdfSelected
@@ -196,12 +203,15 @@ export function mountWatermarkTool(container) {
         bytes
       };
 
-      renderFileSummaryCard(summaryEl, {
+      previewStage?.destroy();
+      previewStage = createPdfPreviewStage(previewEl, {
+        source: activeFile.bytes,
         filename: activeFile.name,
         meta: `${pageCount} halaman | ${formatBytes(activeFile.size)}`,
-        previewSource: activeFile.bytes,
-        onAction: resetAll
+        onReplace: resetAll
       });
+
+      dzEl.classList.add("hidden");
       workspaceEl.classList.remove("hidden");
       dropzone.setCompact(true);
       refreshIcons(workspaceEl);
@@ -390,10 +400,12 @@ export function mountWatermarkTool(container) {
   }
 
   function resetAll() {
+    previewStage?.destroy();
+    previewStage = null;
     activeFile = null;
     workspaceEl.classList.add("hidden");
+    dzEl.classList.remove("hidden");
     dropzone.setCompact(false);
-    renderFileSummaryCard(summaryEl, null);
     renderStatusBanner(errorEl, null);
     renderProgressPanel(progressEl, null);
     renderResultPanel(resultEl, null);
@@ -434,8 +446,8 @@ export function mountWatermarkTool(container) {
   runBtn.addEventListener("click", applyWatermark);
 
   return () => {
+    previewStage?.destroy();
     dropzone.destroy();
-    renderFileSummaryCard(summaryEl, null);
     clearLogoAsset();
     activeFile = null;
   };

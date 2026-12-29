@@ -20,18 +20,16 @@ import {
 
 const VISUAL_CONFIG = {
   organize: {
-    dropTitle: "Tarik 1 file PDF untuk diatur urutannya",
-    dropSubtitle: "Pratinjau tiap halaman akan muncul agar Anda mudah menggeser urutan atau membuang halaman.",
-    helperNote: "Tarik kartu halaman atau gunakan tombol panah untuk mengubah urutan.",
+    panelTitle: "Pengaturan Urutan",
+    helperNote: "Tarik kartu halaman atau gunakan tombol panah untuk mengubah urutan, lalu simpan.",
     saveLabel: "Simpan Urutan PDF",
     progressLabel: "Menyusun ulang halaman PDF...",
     resultTitle: "Urutan halaman PDF tersimpan",
     fileSuffix: "organized"
   },
   rotate: {
-    dropTitle: "Tarik 1 file PDF untuk diputar halamannya",
-    dropSubtitle: "Putar halaman satu per satu atau putar semua halaman sekaligus 90 derajat.",
-    helperNote: "Klik tombol putar pada masing-masing halaman atau gunakan tombol putar semua di atas.",
+    panelTitle: "Pengaturan Rotasi",
+    helperNote: "Putar halaman satu per satu pada pratinjau atau gunakan tombol putar semua.",
     saveLabel: "Simpan Rotasi PDF",
     progressLabel: "Menerapkan rotasi halaman PDF...",
     resultTitle: "Rotasi halaman PDF tersimpan",
@@ -51,53 +49,61 @@ function mountVisualPageTool(container, mode) {
     <div class="space-y-5">
       <div data-vis-error></div>
       <div data-vis-dropzone></div>
+      <div data-vis-progress></div>
+      <div data-vis-result></div>
 
-      <section data-vis-workspace class="hidden space-y-5">
-        <div class="folioz-card flex flex-wrap items-center justify-between gap-3 p-4">
-          <div class="min-w-0">
-            <p data-vis-filename class="truncate text-sm font-semibold text-ink"></p>
-            <p data-vis-summary class="font-mono-tech mt-0.5 text-xs text-muted"></p>
+      <section data-vis-workspace class="hidden">
+        <div class="tool-split-layout">
+          <div class="folioz-card p-4">
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-[#DEE2E6] pb-3">
+              <div class="min-w-0">
+                <p data-vis-filename class="truncate text-sm font-semibold text-ink"></p>
+                <p data-vis-summary class="font-mono-tech mt-0.5 text-xs text-muted"></p>
+              </div>
+              <button type="button" data-vis-clear class="btn-ghost btn-ghost-danger text-xs sm:text-sm">
+                <i data-lucide="refresh-cw" class="h-4 w-4" aria-hidden="true"></i>
+                <span>Ganti File</span>
+              </button>
+            </div>
+
+            <div
+              data-vis-grid
+              class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
+              aria-label="Daftar pratinjau halaman PDF"
+            ></div>
           </div>
-          <div class="flex flex-wrap items-center gap-2">
+
+          <aside class="tool-config-panel folioz-card space-y-4 p-4 sm:p-5">
+            <h2 class="text-base font-semibold text-ink">${cfg.panelTitle}</h2>
+            <p class="text-sm text-muted">${cfg.helperNote}</p>
+
             ${isRotateMode ? `
-              <button type="button" data-vis-rot-all-left class="btn-secondary text-sm">
-                <i data-lucide="rotate-ccw" class="h-4 w-4" aria-hidden="true"></i>
-                <span>Putar Semua Kiri</span>
-              </button>
-              <button type="button" data-vis-rot-all-right class="btn-secondary text-sm">
-                <i data-lucide="rotate-cw" class="h-4 w-4" aria-hidden="true"></i>
-                <span>Putar Semua Kanan</span>
-              </button>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" data-vis-rot-all-left class="btn-secondary text-xs">
+                  <i data-lucide="rotate-ccw" class="h-4 w-4" aria-hidden="true"></i>
+                  <span>Semua Kiri</span>
+                </button>
+                <button type="button" data-vis-rot-all-right class="btn-secondary text-xs">
+                  <i data-lucide="rotate-cw" class="h-4 w-4" aria-hidden="true"></i>
+                  <span>Semua Kanan</span>
+                </button>
+              </div>
             ` : ""}
-            <button type="button" data-vis-reset-edits class="btn-ghost text-sm">
+
+            <button type="button" data-vis-reset-edits class="btn-ghost w-full border border-[#DEE2E6] text-sm">
               <i data-lucide="undo-2" class="h-4 w-4" aria-hidden="true"></i>
-              <span>Reset</span>
+              <span>Reset Perubahan</span>
             </button>
-            <button type="button" data-vis-clear class="btn-ghost btn-ghost-danger text-sm">
-              <i data-lucide="trash-2" class="h-4 w-4" aria-hidden="true"></i>
-              <span>Ganti File</span>
-            </button>
-          </div>
-        </div>
 
-        <div data-vis-progress></div>
-
-        <div
-          data-vis-grid
-          class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
-          aria-label="Daftar pratinjau halaman PDF"
-        ></div>
-
-        <div class="folioz-card flex flex-wrap items-center justify-between gap-3 p-4">
-          <p class="text-sm text-muted">${cfg.helperNote}</p>
-          <button type="button" data-vis-save class="btn-primary w-full sm:w-auto">
-            <i data-lucide="save" class="h-4 w-4" aria-hidden="true"></i>
-            <span>${cfg.saveLabel}</span>
-          </button>
+            <div class="border-t border-[#DEE2E6] pt-4">
+              <button type="button" data-vis-save class="btn-primary w-full">
+                <i data-lucide="save" class="h-4 w-4" aria-hidden="true"></i>
+                <span>${cfg.saveLabel}</span>
+              </button>
+            </div>
+          </aside>
         </div>
       </section>
-
-      <div data-vis-result></div>
     </div>
   `;
 
@@ -114,10 +120,7 @@ function mountVisualPageTool(container, mode) {
   const dropzone = createDropzone(dzEl, {
     accept: ".pdf,application/pdf",
     multiple: false,
-    title: cfg.dropTitle,
-    subtitle: cfg.dropSubtitle,
     buttonLabel: "Pilih File PDF",
-    hint: "Format: PDF | Pratinjau halaman tampil otomatis",
     validateFile: isPdfFile,
     onError: (msg) => renderStatusBanner(errorEl, { type: "error", title: "File ditolak", detail: msg, dismissible: true }),
     onFiles: handleFileSelected
@@ -161,6 +164,7 @@ function mountVisualPageTool(container, mode) {
       }));
 
       filenameEl.textContent = activeFile.name;
+      dzEl.classList.add("hidden");
       workspaceEl.classList.remove("hidden");
       dropzone.setCompact(true);
       renderGrid();
@@ -468,6 +472,7 @@ function mountVisualPageTool(container, mode) {
     activeFile = null;
     pages = [];
     workspaceEl.classList.add("hidden");
+    dzEl.classList.remove("hidden");
     dropzone.setCompact(false);
     gridEl.innerHTML = "";
     renderStatusBanner(errorEl, null);

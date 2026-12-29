@@ -6,7 +6,6 @@ import {
   isPdfFile,
   parsePageRanges,
   refreshIcons,
-  renderFileSummaryCard,
   renderPdfPagePreview,
   renderProgressPanel,
   renderResultPanel,
@@ -28,29 +27,36 @@ export function mountCropTool(container) {
     <div class="space-y-5">
       <div data-crop-error></div>
       <div data-crop-dropzone></div>
+      <div data-crop-progress></div>
+      <div data-crop-result></div>
 
-      <section data-crop-workspace class="hidden space-y-5">
-        <div data-crop-summary></div>
-
-        <div class="grid grid-cols-1 gap-5 lg:grid-cols-[1.1fr_0.9fr]">
-          <div class="folioz-card p-4">
-            <div class="mb-3 flex items-center justify-between gap-2">
-              <p class="text-sm font-semibold text-ink">Pratinjau Area Potong</p>
-              <div class="flex items-center gap-1">
+      <section data-crop-workspace class="hidden">
+        <div class="tool-split-layout">
+          <div class="folioz-card overflow-hidden">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#DEE2E6] bg-surface px-4 py-3">
+              <div class="min-w-0 flex-1">
+                <p data-crop-filename class="truncate text-sm font-semibold text-ink"></p>
+                <p data-crop-filemeta class="font-mono-tech mt-0.5 text-xs text-muted"></p>
+              </div>
+              <div class="flex shrink-0 items-center gap-1.5">
                 <button type="button" data-crop-prev class="btn-ghost px-2" aria-label="Halaman sebelumnya">
                   <i data-lucide="chevron-left" class="h-4 w-4" aria-hidden="true"></i>
                 </button>
-                <span data-crop-page-label class="font-mono-tech text-xs text-muted">1 / 1</span>
+                <span data-crop-page-label class="font-mono-tech min-w-[52px] text-center text-xs text-muted">1 / 1</span>
                 <button type="button" data-crop-next class="btn-ghost px-2" aria-label="Halaman berikutnya">
                   <i data-lucide="chevron-right" class="h-4 w-4" aria-hidden="true"></i>
+                </button>
+                <button type="button" data-crop-clear class="btn-ghost btn-ghost-danger text-xs sm:text-sm">
+                  <i data-lucide="refresh-cw" class="h-4 w-4" aria-hidden="true"></i>
+                  <span>Ganti File</span>
                 </button>
               </div>
             </div>
 
-            <div class="flex min-h-[340px] items-center justify-center rounded-sm border border-[#DEE2E6] bg-subtle p-4">
-              <div data-crop-skeleton class="skeleton-shimmer h-[320px] w-[230px]"></div>
-              <div data-crop-stage class="relative hidden max-w-full overflow-hidden border border-[#ADB5BD] bg-surface">
-                <img data-crop-img src="" alt="Pratinjau halaman PDF" class="block max-h-[460px] w-auto max-w-full select-none">
+            <div class="flex min-h-[380px] items-center justify-center bg-subtle p-5 sm:min-h-[460px] sm:p-6">
+              <div data-crop-skeleton class="skeleton-shimmer h-[360px] w-[260px]"></div>
+              <div data-crop-stage class="relative hidden max-w-full overflow-hidden border border-[#ADB5BD] bg-surface shadow-[0_2px_8px_rgba(0,0,0,0.06)]">
+                <img data-crop-img src="" alt="Pratinjau halaman PDF" class="block max-h-[500px] w-auto max-w-full select-none">
                 <div
                   data-crop-box
                   class="pointer-events-none absolute border-2 border-[#007BFF] bg-[#007BFF]/5"
@@ -60,55 +66,51 @@ export function mountCropTool(container) {
             </div>
           </div>
 
-          <div class="folioz-card flex flex-col justify-between space-y-5 p-4 sm:p-5">
-            <div class="space-y-4">
-              <h2 class="text-base font-semibold text-ink">Margin yang Dipotong (mm)</h2>
-              <div class="grid grid-cols-2 gap-3">
-                <div>
-                  <label for="crop-top" class="field-label">Atas (mm)</label>
-                  <input id="crop-top" type="number" min="0" max="150" step="1" value="10" class="field-input font-mono-tech text-sm">
-                </div>
-                <div>
-                  <label for="crop-bottom" class="field-label">Bawah (mm)</label>
-                  <input id="crop-bottom" type="number" min="0" max="150" step="1" value="10" class="field-input font-mono-tech text-sm">
-                </div>
-                <div>
-                  <label for="crop-left" class="field-label">Kiri (mm)</label>
-                  <input id="crop-left" type="number" min="0" max="150" step="1" value="10" class="field-input font-mono-tech text-sm">
-                </div>
-                <div>
-                  <label for="crop-right" class="field-label">Kanan (mm)</label>
-                  <input id="crop-right" type="number" min="0" max="150" step="1" value="10" class="field-input font-mono-tech text-sm">
-                </div>
-              </div>
-
+          <aside class="tool-config-panel folioz-card space-y-4 p-4 sm:p-5">
+            <h2 class="text-base font-semibold text-ink">Margin yang Dipotong (mm)</h2>
+            <div class="grid grid-cols-2 gap-3">
               <div>
-                <label for="crop-range" class="field-label">Terapkan ke halaman (kosongkan untuk semua)</label>
-                <input id="crop-range" type="text" placeholder="Semua halaman, atau contoh: 1-3, 5" class="field-input font-mono-tech text-sm">
-                <p data-crop-range-error class="field-error hidden"></p>
+                <label for="crop-top" class="field-label">Atas (mm)</label>
+                <input id="crop-top" type="number" min="0" max="150" step="1" value="10" class="field-input font-mono-tech text-sm">
+              </div>
+              <div>
+                <label for="crop-bottom" class="field-label">Bawah (mm)</label>
+                <input id="crop-bottom" type="number" min="0" max="150" step="1" value="10" class="field-input font-mono-tech text-sm">
+              </div>
+              <div>
+                <label for="crop-left" class="field-label">Kiri (mm)</label>
+                <input id="crop-left" type="number" min="0" max="150" step="1" value="10" class="field-input font-mono-tech text-sm">
+              </div>
+              <div>
+                <label for="crop-right" class="field-label">Kanan (mm)</label>
+                <input id="crop-right" type="number" min="0" max="150" step="1" value="10" class="field-input font-mono-tech text-sm">
               </div>
             </div>
 
-            <div class="space-y-2 border-t border-[#DEE2E6] pt-4">
+            <div>
+              <label for="crop-range" class="field-label">Halaman tujuan (kosongkan = semua)</label>
+              <input id="crop-range" type="text" placeholder="Contoh: 1-3, 5" class="field-input font-mono-tech text-sm">
+              <p data-crop-range-error class="field-error hidden"></p>
+            </div>
+
+            <div class="space-y-3 border-t border-[#DEE2E6] pt-4">
               <p data-crop-dim-info class="font-mono-tech text-xs text-muted"></p>
               <button type="button" data-crop-run class="btn-primary w-full">
                 <i data-lucide="crop" class="h-4 w-4" aria-hidden="true"></i>
                 <span>Potong Halaman PDF</span>
               </button>
             </div>
-          </div>
+          </aside>
         </div>
       </section>
-
-      <div data-crop-progress></div>
-      <div data-crop-result></div>
     </div>
   `;
 
   const errorEl = container.querySelector("[data-crop-error]");
   const dzEl = container.querySelector("[data-crop-dropzone]");
   const workspaceEl = container.querySelector("[data-crop-workspace]");
-  const summaryEl = container.querySelector("[data-crop-summary]");
+  const filenameEl = container.querySelector("[data-crop-filename]");
+  const filemetaEl = container.querySelector("[data-crop-filemeta]");
   const prevBtn = container.querySelector("[data-crop-prev]");
   const nextBtn = container.querySelector("[data-crop-next]");
   const pageLabel = container.querySelector("[data-crop-page-label]");
@@ -130,10 +132,7 @@ export function mountCropTool(container) {
   const dropzone = createDropzone(dzEl, {
     accept: ".pdf,application/pdf",
     multiple: false,
-    title: "Tarik 1 file PDF untuk dipotong marginnya",
-    subtitle: "Atur jarak potong tiap sisi dan lihat area hasilnya langsung di pratinjau.",
     buttonLabel: "Pilih File PDF",
-    hint: "Format: PDF",
     validateFile: isPdfFile,
     onError: (msg) => renderStatusBanner(errorEl, { type: "error", title: "File ditolak", detail: msg, dismissible: true }),
     onFiles: handlePdfSelected
@@ -151,7 +150,7 @@ export function mountCropTool(container) {
     stageEl.classList.add("hidden");
 
     try {
-      const nextPreview = await renderPdfPagePreview(activeFile.bytes, pageNum, 520);
+      const nextPreview = await renderPdfPagePreview(activeFile.bytes, pageNum, 580);
       if (token !== previewToken) {
         URL.revokeObjectURL(nextPreview.url);
         return;
@@ -232,11 +231,10 @@ export function mountCropTool(container) {
         bytes
       };
 
-      renderFileSummaryCard(summaryEl, {
-        filename: activeFile.name,
-        meta: `${pageCount} halaman | ${formatBytes(activeFile.size)}`,
-        onAction: resetAll
-      });
+      filenameEl.textContent = activeFile.name;
+      filemetaEl.textContent = `${pageCount} halaman | ${formatBytes(activeFile.size)}`;
+
+      dzEl.classList.add("hidden");
       workspaceEl.classList.remove("hidden");
       dropzone.setCompact(true);
       refreshIcons(workspaceEl);
@@ -335,8 +333,8 @@ export function mountCropTool(container) {
     clearPreview();
     activeFile = null;
     workspaceEl.classList.add("hidden");
+    dzEl.classList.remove("hidden");
     dropzone.setCompact(false);
-    renderFileSummaryCard(summaryEl, null);
     renderStatusBanner(errorEl, null);
     renderProgressPanel(progressEl, null);
     renderResultPanel(resultEl, null);
@@ -354,6 +352,7 @@ export function mountCropTool(container) {
     if (preview && preview.pageNum < preview.pageCount) loadPreviewPage(preview.pageNum + 1);
   });
 
+  container.querySelector("[data-crop-clear]").addEventListener("click", resetAll);
   runBtn.addEventListener("click", runCrop);
 
   return () => {

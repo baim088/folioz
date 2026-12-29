@@ -8,7 +8,6 @@ import {
   isImageFile,
   isPdfFile,
   refreshIcons,
-  renderFileSummaryCard,
   renderPdfPagePreview,
   renderProgressPanel,
   renderResultPanel,
@@ -34,30 +33,36 @@ export function mountSignTool(container) {
     <div class="space-y-5">
       <div data-sign-error></div>
       <div data-sign-dropzone></div>
+      <div data-sign-progress></div>
+      <div data-sign-result></div>
 
-      <section data-sign-workspace class="hidden space-y-5">
-        <div data-sign-summary></div>
-
-        <div class="grid grid-cols-1 gap-5 lg:grid-cols-[1.15fr_0.85fr]">
-          <!-- Interactive PDF Page Stage -->
-          <div class="folioz-card p-4">
-            <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <p class="text-sm font-semibold text-ink">Klik pada halaman untuk menentukan posisi tanda tangan</p>
-              <div class="flex items-center gap-1">
+      <section data-sign-workspace class="hidden">
+        <div class="tool-split-layout">
+          <div class="folioz-card overflow-hidden">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#DEE2E6] bg-surface px-4 py-3">
+              <div class="min-w-0 flex-1">
+                <p data-sign-filename class="truncate text-sm font-semibold text-ink"></p>
+                <p class="mt-0.5 text-xs text-muted">Klik pada halaman untuk menentukan posisi tanda tangan.</p>
+              </div>
+              <div class="flex shrink-0 items-center gap-1.5">
                 <button type="button" data-sign-prev class="btn-ghost px-2" aria-label="Halaman sebelumnya">
                   <i data-lucide="chevron-left" class="h-4 w-4" aria-hidden="true"></i>
                 </button>
-                <span data-sign-page-label class="font-mono-tech text-xs text-muted">1 / 1</span>
+                <span data-sign-page-label class="font-mono-tech min-w-[52px] text-center text-xs text-muted">1 / 1</span>
                 <button type="button" data-sign-next class="btn-ghost px-2" aria-label="Halaman berikutnya">
                   <i data-lucide="chevron-right" class="h-4 w-4" aria-hidden="true"></i>
+                </button>
+                <button type="button" data-sign-clear class="btn-ghost btn-ghost-danger text-xs sm:text-sm">
+                  <i data-lucide="refresh-cw" class="h-4 w-4" aria-hidden="true"></i>
+                  <span>Ganti File</span>
                 </button>
               </div>
             </div>
 
-            <div class="flex min-h-[360px] items-center justify-center rounded-sm border border-[#DEE2E6] bg-subtle p-4">
-              <div data-sign-skeleton class="skeleton-shimmer h-[340px] w-[240px]"></div>
-              <div data-sign-stage class="relative hidden max-w-full cursor-crosshair overflow-hidden border border-[#ADB5BD] bg-surface">
-                <img data-sign-page-img src="" alt="Pratinjau halaman PDF untuk penempatan tanda tangan" class="block max-h-[480px] w-auto max-w-full select-none">
+            <div class="flex min-h-[380px] items-center justify-center bg-subtle p-5 sm:min-h-[460px] sm:p-6">
+              <div data-sign-skeleton class="skeleton-shimmer h-[360px] w-[260px]"></div>
+              <div data-sign-stage class="relative hidden max-w-full cursor-crosshair overflow-hidden border border-[#ADB5BD] bg-surface shadow-[0_2px_8px_rgba(0,0,0,0.06)]">
+                <img data-sign-page-img src="" alt="Pratinjau halaman PDF untuk penempatan tanda tangan" class="block max-h-[500px] w-auto max-w-full select-none">
                 <img
                   data-sign-overlay
                   src=""
@@ -68,72 +73,71 @@ export function mountSignTool(container) {
             </div>
           </div>
 
-          <!-- Signature Controls -->
-          <div class="folioz-card flex flex-col justify-between space-y-5 p-4 sm:p-5">
-            <div class="space-y-4">
-              <fieldset>
-                <legend class="field-label">Sumber Tanda Tangan</legend>
-                <div class="grid grid-cols-2 gap-2">
-                  <label class="flex items-center gap-2 rounded-sm border border-[#DEE2E6] p-2.5 text-sm hover:border-brand has-[:checked]:border-brand has-[:checked]:bg-brand-tint">
-                    <input type="radio" name="sign-mode" value="upload" checked>
-                    <span class="font-medium text-ink">Unggah PNG</span>
-                  </label>
-                  <label class="flex items-center gap-2 rounded-sm border border-[#DEE2E6] p-2.5 text-sm hover:border-brand has-[:checked]:border-brand has-[:checked]:bg-brand-tint">
-                    <input type="radio" name="sign-mode" value="draw">
-                    <span class="font-medium text-ink">Gambar Langsung</span>
-                  </label>
-                </div>
-              </fieldset>
+          <aside class="tool-config-panel folioz-card space-y-4 p-4 sm:p-5">
+            <h2 class="text-base font-semibold text-ink">Pengaturan Tanda Tangan</h2>
 
-              <div data-sign-upload-box>
-                <label for="sign-file-input" class="field-label">File tanda tangan (PNG transparan disarankan)</label>
-                <input id="sign-file-input" type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" class="field-input text-sm">
+            <fieldset>
+              <legend class="field-label">Sumber Tanda Tangan</legend>
+              <div class="grid grid-cols-2 gap-2">
+                <label class="flex items-center gap-2 rounded-sm border border-[#DEE2E6] p-2.5 text-sm hover:border-brand has-[:checked]:border-brand has-[:checked]:bg-brand-tint">
+                  <input type="radio" name="sign-mode" value="upload" checked>
+                  <span class="font-medium text-ink">Unggah PNG</span>
+                </label>
+                <label class="flex items-center gap-2 rounded-sm border border-[#DEE2E6] p-2.5 text-sm hover:border-brand has-[:checked]:border-brand has-[:checked]:bg-brand-tint">
+                  <input type="radio" name="sign-mode" value="draw">
+                  <span class="font-medium text-ink">Gambar</span>
+                </label>
+              </div>
+            </fieldset>
+
+            <div data-sign-upload-box>
+              <label for="sign-file-input" class="field-label">File tanda tangan (PNG transparan)</label>
+              <input id="sign-file-input" type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" class="field-input text-sm">
+            </div>
+
+            <div data-sign-draw-box class="hidden space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <label for="sign-pen-color" class="text-sm font-medium text-ink">Kanvas</label>
+                <select id="sign-pen-color" class="field-select min-h-[36px] w-auto py-1 text-xs">
+                  <option value="#212529" selected>Tinta Hitam</option>
+                  <option value="#004499">Tinta Biru</option>
+                </select>
+              </div>
+              <canvas
+                data-sign-pad
+                width="360"
+                height="140"
+                class="w-full touch-none rounded-sm border border-[#868E96] bg-surface"
+              ></canvas>
+              <div class="flex items-center justify-between gap-2">
+                <button type="button" data-sign-pad-clear class="btn-ghost text-xs">Bersihkan</button>
+                <button type="button" data-sign-pad-apply class="btn-secondary min-h-[38px] px-3 py-1.5 text-xs">Gunakan</button>
+              </div>
+            </div>
+
+            <div class="space-y-3 border-t border-[#DEE2E6] pt-4">
+              <div>
+                <div class="mb-1 flex items-center justify-between">
+                  <label for="sign-width" class="text-sm font-medium text-ink">Ukuran tanda tangan</label>
+                  <span data-sign-width-val class="font-mono-tech text-xs text-muted">24%</span>
+                </div>
+                <input id="sign-width" type="range" min="10" max="60" step="2" value="24" class="w-full accent-[#0066D6]">
               </div>
 
-              <div data-sign-draw-box class="hidden space-y-2.5">
-                <div class="flex items-center justify-between gap-2">
-                  <label for="sign-pen-color" class="text-sm font-medium text-ink">Kanvas Tanda Tangan</label>
-                  <select id="sign-pen-color" class="field-select min-h-[36px] w-auto py-1 text-xs">
-                    <option value="#212529" selected>Tinta Hitam</option>
-                    <option value="#004499">Tinta Biru</option>
-                  </select>
-                </div>
-                <canvas
-                  data-sign-pad
-                  width="360"
-                  height="140"
-                  class="w-full touch-none rounded-sm border border-[#868E96] bg-surface"
-                ></canvas>
-                <div class="flex items-center justify-between gap-2">
-                  <button type="button" data-sign-pad-clear class="btn-ghost text-xs">Bersihkan</button>
-                  <button type="button" data-sign-pad-apply class="btn-secondary min-h-[38px] px-3 py-1.5 text-xs">Gunakan Tanda Tangan</button>
-                </div>
-              </div>
-
-              <div class="space-y-3 border-t border-[#DEE2E6] pt-4">
+              <div class="grid grid-cols-2 gap-3">
                 <div>
                   <div class="mb-1 flex items-center justify-between">
-                    <label for="sign-width" class="text-sm font-medium text-ink">Ukuran tanda tangan</label>
-                    <span data-sign-width-val class="font-mono-tech text-xs text-muted">24%</span>
+                    <label for="sign-x" class="text-xs font-medium text-ink">Posisi X</label>
+                    <span data-sign-x-val class="font-mono-tech text-[11px] text-muted">68%</span>
                   </div>
-                  <input id="sign-width" type="range" min="10" max="60" step="2" value="24" class="w-full accent-[#0066D6]">
+                  <input id="sign-x" type="range" min="5" max="95" value="68" class="w-full accent-[#0066D6]">
                 </div>
-
-                <div class="grid grid-cols-2 gap-3">
-                  <div>
-                    <div class="mb-1 flex items-center justify-between">
-                      <label for="sign-x" class="text-xs font-medium text-ink">Posisi X</label>
-                      <span data-sign-x-val class="font-mono-tech text-[11px] text-muted">68%</span>
-                    </div>
-                    <input id="sign-x" type="range" min="5" max="95" value="68" class="w-full accent-[#0066D6]">
+                <div>
+                  <div class="mb-1 flex items-center justify-between">
+                    <label for="sign-y" class="text-xs font-medium text-ink">Posisi Y</label>
+                    <span data-sign-y-val class="font-mono-tech text-[11px] text-muted">82%</span>
                   </div>
-                  <div>
-                    <div class="mb-1 flex items-center justify-between">
-                      <label for="sign-y" class="text-xs font-medium text-ink">Posisi Y</label>
-                      <span data-sign-y-val class="font-mono-tech text-[11px] text-muted">82%</span>
-                    </div>
-                    <input id="sign-y" type="range" min="5" max="95" value="82" class="w-full accent-[#0066D6]">
-                  </div>
+                  <input id="sign-y" type="range" min="5" max="95" value="82" class="w-full accent-[#0066D6]">
                 </div>
               </div>
             </div>
@@ -144,19 +148,16 @@ export function mountSignTool(container) {
                 <span>Simpan PDF Bertanda Tangan</span>
               </button>
             </div>
-          </div>
+          </aside>
         </div>
       </section>
-
-      <div data-sign-progress></div>
-      <div data-sign-result></div>
     </div>
   `;
 
   const errorEl = container.querySelector("[data-sign-error]");
   const dzEl = container.querySelector("[data-sign-dropzone]");
   const workspaceEl = container.querySelector("[data-sign-workspace]");
-  const summaryEl = container.querySelector("[data-sign-summary]");
+  const filenameEl = container.querySelector("[data-sign-filename]");
   const prevBtn = container.querySelector("[data-sign-prev]");
   const nextBtn = container.querySelector("[data-sign-next]");
   const pageLabel = container.querySelector("[data-sign-page-label]");
@@ -187,10 +188,7 @@ export function mountSignTool(container) {
   const dropzone = createDropzone(dzEl, {
     accept: ".pdf,application/pdf",
     multiple: false,
-    title: "Tarik 1 file PDF untuk ditandatangani",
-    subtitle: "Unggah tanda tangan PNG transparan atau gambar langsung di kanvas, lalu klik posisi pada halaman.",
     buttonLabel: "Pilih File PDF",
-    hint: "Format: PDF",
     validateFile: isPdfFile,
     onError: (msg) => renderStatusBanner(errorEl, { type: "error", title: "File ditolak", detail: msg, dismissible: true }),
     onFiles: handlePdfSelected
@@ -235,7 +233,7 @@ export function mountSignTool(container) {
     stageEl.classList.add("hidden");
 
     try {
-      const nextPreview = await renderPdfPagePreview(activeFile.bytes, pageNum, 540);
+      const nextPreview = await renderPdfPagePreview(activeFile.bytes, pageNum, 580);
       if (token !== previewToken) {
         URL.revokeObjectURL(nextPreview.url);
         return;
@@ -284,11 +282,8 @@ export function mountSignTool(container) {
         bytes
       };
 
-      renderFileSummaryCard(summaryEl, {
-        filename: activeFile.name,
-        meta: `${pageCount} halaman | ${formatBytes(activeFile.size)}`,
-        onAction: resetAll
-      });
+      filenameEl.textContent = `${activeFile.name} (${formatBytes(activeFile.size)})`;
+      dzEl.classList.add("hidden");
       workspaceEl.classList.remove("hidden");
       dropzone.setCompact(true);
       refreshIcons(workspaceEl);
@@ -459,8 +454,8 @@ export function mountSignTool(container) {
     clearPreview();
     activeFile = null;
     workspaceEl.classList.add("hidden");
+    dzEl.classList.remove("hidden");
     dropzone.setCompact(false);
-    renderFileSummaryCard(summaryEl, null);
     renderStatusBanner(errorEl, null);
     renderProgressPanel(progressEl, null);
     renderResultPanel(resultEl, null);
@@ -497,6 +492,7 @@ export function mountSignTool(container) {
     if (preview && preview.pageNum < preview.pageCount) loadPreviewPage(preview.pageNum + 1);
   });
 
+  container.querySelector("[data-sign-clear]").addEventListener("click", resetAll);
   runBtn.addEventListener("click", saveSignedPdf);
 
   return () => {
