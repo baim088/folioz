@@ -31,16 +31,14 @@ export function mountPdf2ImgTool(container) {
       <div data-p2i-progress></div>
       <div data-p2i-result></div>
 
+      <section data-p2i-gallery-wrap class="hidden space-y-3">
+        <h2 class="text-base font-semibold text-ink">Hasil Gambar</h2>
+        <div data-p2i-gallery class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"></div>
+      </section>
+
       <section data-p2i-workspace class="hidden">
         <div class="tool-split-layout">
-          <div class="space-y-5">
-            <div data-p2i-preview></div>
-
-            <section data-p2i-gallery-wrap class="hidden space-y-3">
-              <h2 class="text-base font-semibold text-ink">Hasil Gambar</h2>
-              <div data-p2i-gallery class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"></div>
-            </section>
-          </div>
+          <div data-p2i-preview></div>
 
           <aside class="tool-config-panel folioz-card space-y-4 p-4 sm:p-5">
             <h2 class="text-base font-semibold text-ink">Pengaturan Konversi</h2>
@@ -309,6 +307,7 @@ export function mountPdf2ImgTool(container) {
           ],
           downloadLabel: `Unduh ${format.toUpperCase()}`,
           onDownload: () => downloadBlob(single.blob, single.filename),
+          onEdit: () => galleryWrap.classList.add("hidden"),
           onReset: resetAll
         });
       } else {
@@ -324,6 +323,7 @@ export function mountPdf2ImgTool(container) {
           ],
           downloadLabel: "Unduh Semua (ZIP)",
           onDownload: () => downloadZip(zipName),
+          onEdit: () => galleryWrap.classList.add("hidden"),
           onReset: resetAll
         });
       }

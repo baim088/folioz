@@ -741,56 +741,110 @@ export function renderProgressPanel(container, state) {
   `;
 }
 
+function findSiblingWorkspace(container) {
+  const parent = container?.parentElement;
+  if (!parent) return null;
+  for (const child of parent.children) {
+    if (
+      child.tagName === "SECTION" &&
+      Array.from(child.attributes).some((attr) => /^data-[a-z0-9-]+-workspace$/.test(attr.name))
+    ) {
+      return child;
+    }
+  }
+  return null;
+}
+
 export function renderResultPanel(container, config) {
   if (!container) return;
+  const workspaceView = document.getElementById("workspace-view");
+  const siblingWorkspace = config?.workspaceEl || findSiblingWorkspace(container);
+
   if (!config) {
     container.innerHTML = "";
+    workspaceView?.removeAttribute("data-has-result");
+    if (siblingWorkspace) delete siblingWorkspace.dataset.hiddenByResult;
     return;
+  }
+
+  const focusResult = config.keepWorkspace !== true && Boolean(siblingWorkspace);
+  if (focusResult) {
+    siblingWorkspace.classList.add("hidden");
+    siblingWorkspace.dataset.hiddenByResult = "true";
+    workspaceView?.setAttribute("data-has-result", "true");
   }
 
   const metaHtml = (config.metaItems || [])
     .map((item) => `
-      <div class="rounded-sm border border-[#DEE2E6] bg-subtle px-3 py-2">
+      <div class="rounded-sm border border-[#DEE2E6] bg-subtle px-3 py-2.5 text-left">
         <dt class="text-xs text-muted-neutral">${escapeHtml(item.label)}</dt>
-        <dd class="font-mono-tech mt-0.5 text-sm font-medium text-ink">${escapeHtml(item.value)}</dd>
+        <dd class="font-mono-tech mt-0.5 text-sm font-semibold text-ink">${escapeHtml(item.value)}</dd>
       </div>
     `)
     .join("");
 
   container.innerHTML = `
-    <section aria-label="Hasil proses" class="folioz-card border-[#28A745] p-5 view-fade">
-      <div class="flex flex-wrap items-start justify-between gap-3">
-        <div class="flex items-start gap-3">
-          <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm bg-[#EEF8F0] text-[#1E7E34]">
-            <i data-lucide="check-circle-2" class="h-5 w-5" aria-hidden="true"></i>
+    <div class="${focusResult ? "py-4 sm:py-8" : ""}">
+      <section aria-label="Hasil proses" class="folioz-card mx-auto ${focusResult ? "max-w-xl p-6 text-center sm:p-8" : "border-[#28A745] p-5"} view-fade">
+        <div class="${focusResult ? "flex flex-col items-center" : "flex flex-wrap items-start gap-3"}">
+          <div class="flex ${focusResult ? "h-12 w-12" : "h-9 w-9"} shrink-0 items-center justify-center rounded-sm bg-[#EEF8F0] text-[#1E7E34]">
+            <i data-lucide="check-circle-2" class="${focusResult ? "h-6 w-6" : "h-5 w-5"}" aria-hidden="true"></i>
           </div>
-          <div>
-            <h2 class="text-base font-semibold text-ink">${escapeHtml(config.title)}</h2>
-            ${config.subtitle ? `<p class="mt-0.5 text-sm text-muted">${escapeHtml(config.subtitle)}</p>` : ""}
+          <div class="${focusResult ? "mt-4" : ""}">
+            <h2 class="${focusResult ? "text-xl font-bold tracking-tight text-ink" : "text-base font-semibold text-ink"}">${escapeHtml(config.title)}</h2>
+            ${config.subtitle ? `<p class="mt-1.5 text-sm text-muted">${escapeHtml(config.subtitle)}</p>` : ""}
           </div>
         </div>
-      </div>
-      ${metaHtml ? `<dl class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">${metaHtml}</dl>` : ""}
-      <div class="mt-5 flex flex-wrap items-center gap-3">
-        <button type="button" data-result-download class="btn-primary">
-          <i data-lucide="download" class="h-4 w-4" aria-hidden="true"></i>
-          <span>${escapeHtml(config.downloadLabel || "Unduh Hasil")}</span>
-        </button>
-        ${config.onReset ? `
-          <button type="button" data-result-reset class="btn-secondary">
-            <i data-lucide="rotate-ccw" class="h-4 w-4" aria-hidden="true"></i>
-            <span>${escapeHtml(config.resetLabel || "Proses File Lain")}</span>
+        ${metaHtml ? `<dl class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">${metaHtml}</dl>` : ""}
+        <div class="mt-6 flex flex-col items-center gap-3">
+          <button type="button" data-result-download class="btn-primary ${focusResult ? "dropzone-cta w-full sm:w-auto" : ""}">
+            <i data-lucide="download" class="h-4 w-4" aria-hidden="true"></i>
+            <span>${escapeHtml(config.downloadLabel || "Unduh Hasil")}</span>
           </button>
-        ` : ""}
-      </div>
-    </section>
+          <div class="flex flex-wrap items-center justify-center gap-2">
+            ${focusResult ? `
+              <button type="button" data-result-edit class="btn-secondary text-sm">
+                <i data-lucide="sliders-horizontal" class="h-4 w-4" aria-hidden="true"></i>
+                <span>Ubah Pengaturan</span>
+              </button>
+            ` : ""}
+            ${config.onReset ? `
+              <button type="button" data-result-reset class="${focusResult ? "btn-ghost text-sm text-muted-neutral" : "btn-secondary"}">
+                <i data-lucide="rotate-ccw" class="h-4 w-4" aria-hidden="true"></i>
+                <span>${escapeHtml(config.resetLabel || "Proses File Lain")}</span>
+              </button>
+            ` : ""}
+          </div>
+        </div>
+      </section>
+    </div>
   `;
 
   container.querySelector("[data-result-download]")?.addEventListener("click", config.onDownload);
-  if (config.onReset) {
-    container.querySelector("[data-result-reset]")?.addEventListener("click", config.onReset);
+
+  if (focusResult) {
+    container.querySelector("[data-result-edit]")?.addEventListener("click", () => {
+      container.innerHTML = "";
+      workspaceView?.removeAttribute("data-has-result");
+      siblingWorkspace.classList.remove("hidden");
+      delete siblingWorkspace.dataset.hiddenByResult;
+      window.dispatchEvent(new Event("resize"));
+      config.onEdit?.();
+    });
   }
+
+  if (config.onReset) {
+    container.querySelector("[data-result-reset]")?.addEventListener("click", () => {
+      workspaceView?.removeAttribute("data-has-result");
+      if (siblingWorkspace) delete siblingWorkspace.dataset.hiddenByResult;
+      config.onReset();
+    });
+  }
+
   refreshIcons(container);
+  if (focusResult) {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
 }
 
 export function createPdfPreviewStage(container, config) {
@@ -1568,6 +1622,7 @@ function navigateTo(route) {
     document.title = "Folioz | Alat PDF dan Gambar";
     homeView?.classList.remove("hidden");
     workspaceView?.classList.add("hidden");
+    workspaceView?.removeAttribute("data-has-result");
     if (mountEl) mountEl.innerHTML = "";
     renderNavigation();
     renderHomeCategories();
@@ -1580,6 +1635,7 @@ function navigateTo(route) {
   document.title = `${tool.name} | Folioz`;
   homeView?.classList.add("hidden");
   workspaceView?.setAttribute("data-has-files", "false");
+  workspaceView?.removeAttribute("data-has-result");
   workspaceView?.classList.remove("hidden");
 
   const titleEl = document.getElementById("tool-title");
