@@ -12,9 +12,9 @@ def protect_pdf(input_path: Path, output_path: Path, password: str) -> None:
             encryption = pikepdf.Encryption(owner=password, user=password, R=6)
             pdf.save(output_path, encryption=encryption)
     except pikepdf.PasswordError as exc:
-        raise ValueError("PDF ini sudah terkunci kata sandi. Gunakan Unlock PDF terlebih dahulu.") from exc
+        raise ValueError("File PDF ini sudah terkunci. Buka kuncinya terlebih dahulu lewat Unlock PDF.") from exc
     except pikepdf.PdfError as exc:
-        raise ValueError("Dokumen PDF tidak dapat diproses atau rusak.") from exc
+        raise ValueError("File PDF tidak dapat diproses atau rusak.") from exc
 
 
 def unlock_pdf(input_path: Path, output_path: Path, password: str) -> bool:
@@ -24,6 +24,6 @@ def unlock_pdf(input_path: Path, output_path: Path, password: str) -> bool:
             pdf.save(output_path)
             return was_encrypted
     except pikepdf.PasswordError as exc:
-        raise ValueError("Kata sandi salah. Periksa kembali kata sandi dokumen PDF ini.") from exc
+        raise ValueError("Kata sandi salah. Periksa kembali lalu coba lagi.") from exc
     except pikepdf.PdfError as exc:
-        raise ValueError("Dokumen PDF tidak dapat dibuka atau rusak.") from exc
+        raise ValueError("File PDF tidak dapat dibuka atau rusak.") from exc

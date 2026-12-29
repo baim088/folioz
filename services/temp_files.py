@@ -42,7 +42,7 @@ async def save_upload_pdf(upload: UploadFile, job_dir: Path, target_name: str = 
     filename = upload.filename or ""
     content_type = (upload.content_type or "").lower()
     if not filename.lower().endswith(".pdf") and content_type not in {"application/pdf", "application/x-pdf"}:
-        raise HTTPException(status_code=400, detail="File harus berformat PDF (.pdf).")
+        raise HTTPException(status_code=400, detail="Format file tidak didukung. Pilih file PDF (.pdf).")
 
     dest = job_dir / target_name
     total_bytes = 0
@@ -61,10 +61,10 @@ async def save_upload_pdf(upload: UploadFile, job_dir: Path, target_name: str = 
     await upload.close()
 
     if total_bytes == 0:
-        raise HTTPException(status_code=400, detail="File PDF kosong.")
+        raise HTTPException(status_code=400, detail="File PDF kosong tidak dapat diproses.")
 
     if not header.lstrip().startswith(b"%PDF-"):
-        raise HTTPException(status_code=400, detail="Isi file bukan dokumen PDF yang valid.")
+        raise HTTPException(status_code=400, detail="File bukan dokumen PDF yang valid.")
 
     return dest, sanitize_stem(filename), total_bytes
 
@@ -79,7 +79,7 @@ async def save_upload_image(upload: UploadFile, job_dir: Path, target_name: str 
     content_type = (upload.content_type or "").lower()
 
     if ext not in ALLOWED_IMAGE_EXTS and not content_type.startswith("image/"):
-        raise HTTPException(status_code=400, detail="File harus berupa gambar (JPG, PNG, atau WebP).")
+        raise HTTPException(status_code=400, detail="Format file tidak didukung. Pilih gambar JPG, PNG, atau WebP.")
 
     safe_ext = ext if ext in ALLOWED_IMAGE_EXTS else ".png"
     dest = job_dir / f"{target_name}{safe_ext}"
@@ -96,7 +96,7 @@ async def save_upload_image(upload: UploadFile, job_dir: Path, target_name: str 
     await upload.close()
 
     if total_bytes == 0:
-        raise HTTPException(status_code=400, detail="File gambar kosong.")
+        raise HTTPException(status_code=400, detail="File gambar kosong tidak dapat diproses.")
 
     return dest, sanitize_stem(filename, "gambar"), total_bytes
 

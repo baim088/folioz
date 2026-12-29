@@ -15,7 +15,7 @@ def _ensure_readable_pdf(input_path: Path) -> int:
         raise ValueError("File PDF tidak dapat dibuka atau rusak.") from exc
     try:
         if doc.needs_pass:
-            raise ValueError("File PDF terkunci kata sandi. Buka proteksinya terlebih dahulu lewat Unlock PDF.")
+            raise ValueError("File PDF terkunci kata sandi. Buka kuncinya terlebih dahulu lewat Unlock PDF.")
         return len(doc)
     finally:
         doc.close()
@@ -128,6 +128,6 @@ def extract_images_from_pdf(input_path: Path, output_zip_path: Path) -> dict[str
     if extracted_count == 0:
         if output_zip_path.exists():
             output_zip_path.unlink(missing_ok=True)
-        raise ValueError("Tidak ditemukan gambar tertanam di dalam dokumen PDF ini.")
+        raise ValueError("Tidak ada gambar yang ditemukan di dalam file PDF ini.")
 
     return {"pages": page_count, "image_count": extracted_count}

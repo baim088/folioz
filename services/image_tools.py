@@ -43,7 +43,7 @@ def process_image(
 ) -> dict:
     fmt_key = (fmt or "webp").lower().strip()
     if fmt_key not in FORMAT_CONFIG:
-        raise ValueError("Format output tidak didukung. Pilih jpg, png, atau webp.")
+        raise ValueError("Format gambar tidak didukung. Pilih JPG, PNG, atau WebP.")
 
     cfg = FORMAT_CONFIG[fmt_key]
     original_size = input_path.stat().st_size
@@ -94,7 +94,7 @@ def process_image(
     except ValueError:
         raise
     except Exception as exc:
-        raise ValueError("File gambar tidak dapat dibaca atau rusak.") from exc
+        raise ValueError("File gambar tidak dapat dibuka atau rusak.") from exc
 
     return {
         "output_path": output_path,
@@ -125,11 +125,11 @@ def upscale_image(input_path: Path, output_path: Path, scale: int = 2, model: st
         with Image.open(input_path) as img:
             orig_w, orig_h = img.size
             if max(orig_w, orig_h) > 8192:
-                raise ValueError("Resolusi gambar input terlalu besar (maksimal 8192 px per sisi).")
+                raise ValueError("Ukuran gambar terlalu besar (maksimal 8192 px per sisi).")
     except ValueError:
         raise
     except Exception as exc:
-        raise ValueError("File gambar tidak dapat dibaca atau rusak.") from exc
+        raise ValueError("File gambar tidak dapat dibuka atau rusak.") from exc
 
     cmd = [
         str(binary),

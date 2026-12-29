@@ -10,11 +10,11 @@ def _extract_lines(pdf_path: Path) -> tuple[list[str], int]:
     try:
         doc = pymupdf.open(pdf_path)
     except Exception as exc:
-        raise ValueError(f"Dokumen {pdf_path.name} tidak dapat dibuka atau rusak.") from exc
+        raise ValueError("File PDF tidak dapat dibuka atau rusak.") from exc
 
     try:
         if doc.needs_pass:
-            raise ValueError("Salah satu file PDF terkunci kata sandi. Buka proteksinya terlebih dahulu lewat Unlock PDF.")
+            raise ValueError("Salah satu file PDF terkunci kata sandi. Buka kuncinya terlebih dahulu lewat Unlock PDF.")
         lines: list[str] = []
         page_count = len(doc)
         for page in doc:

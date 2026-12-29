@@ -97,12 +97,12 @@ def _optimize_with_pikepdf(source_path: Path, output_path: Path) -> None:
                 object_stream_mode=pikepdf.ObjectStreamMode.generate,
             )
     except pikepdf.PasswordError as exc:
-        raise ValueError("File PDF terkunci kata sandi. Buka proteksinya terlebih dahulu lewat Unlock PDF.") from exc
+        raise ValueError("File PDF terkunci kata sandi. Buka kuncinya terlebih dahulu lewat Unlock PDF.") from exc
 
 
 def compress_pdf(input_path: Path, output_path: Path, level: str = "recommended") -> dict[str, int | str]:
     if level not in GS_PRESETS:
-        raise ValueError("Pilihan tingkat kompresi tidak valid. Gunakan extreme, recommended, atau less.")
+        raise ValueError("Pilihan tingkat kompresi tidak valid.")
 
     original_size = input_path.stat().st_size
     engine_used = "pikepdf"
