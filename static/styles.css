@@ -261,17 +261,15 @@ select:disabled,
   background-color: var(--color-surface);
   text-decoration: none;
   color: inherit;
-  transition: border-color 200ms ease-out, box-shadow 200ms ease-out, transform 200ms ease-out;
+  transition: border-color 180ms ease-out, background-color 180ms ease-out;
 }
 
 .tool-hub-card:hover {
   border-color: var(--color-primary);
-  box-shadow: var(--shadow-hover);
-  transform: translateY(-2px);
 }
 
 .tool-hub-card:active {
-  transform: translateY(0);
+  background-color: var(--color-neutral);
 }
 
 .tool-hub-card-upcoming {
