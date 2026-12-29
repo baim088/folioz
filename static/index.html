@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Folioz | Local PDF &amp; Image Toolbox</title>
+  <title>Folioz | Alat PDF dan Gambar</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -53,31 +53,23 @@
 
   <!-- Top Navigation Bar -->
   <header class="sticky top-0 z-[100] border-b border-[#DEE2E6] bg-surface">
-    <div class="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-4 px-4 sm:px-6">
-      <div class="flex items-center gap-6 min-w-0">
+    <div class="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-6 px-4 sm:px-6">
+      <div class="flex items-center gap-8 min-w-0">
         <a
           href="#home"
           id="brand-home-link"
-          class="inline-flex min-h-[44px] items-center gap-2 text-lg font-bold tracking-tight text-ink no-underline"
+          class="inline-flex min-h-[44px] items-center text-xl font-bold tracking-tight text-ink no-underline transition-colors duration-200 hover:text-brand-fill"
+          aria-label="Folioz Beranda"
         >
           <span>Folioz</span>
-          <span class="font-mono-tech rounded-sm border border-[#DEE2E6] bg-subtle px-1.5 py-0.5 text-[11px] font-medium text-muted-neutral">Lokal</span>
         </a>
 
-        <nav aria-label="Navigasi tool utama" class="hidden items-center gap-1 lg:flex">
+        <nav aria-label="Navigasi alat utama" class="hidden items-center gap-1 lg:flex">
           <div id="top-nav-links" class="flex items-center gap-1"></div>
         </nav>
       </div>
 
-      <div class="flex items-center gap-2">
-        <div
-          class="hidden items-center gap-2 rounded-sm border border-[#DEE2E6] bg-subtle px-3 py-1.5 text-xs text-muted-neutral sm:inline-flex"
-          title="Status server lokal Folioz"
-        >
-          <span id="server-status-dot" class="inline-block h-2 w-2 rounded-full bg-[#6C757D]" aria-hidden="true"></span>
-          <span id="server-status-text" class="font-mono-tech text-[11px]">Memeriksa...</span>
-        </div>
-
+      <div class="flex items-center">
         <button
           id="mobile-menu-open"
           type="button"
@@ -106,47 +98,44 @@
     class="fixed inset-y-0 right-0 z-[300] flex w-[290px] translate-x-full flex-col border-l border-[#DEE2E6] bg-surface transition-transform duration-200 ease-out lg:hidden"
   >
     <div class="flex items-center justify-between border-b border-[#DEE2E6] px-4 py-3">
-      <span class="text-base font-bold text-ink">Semua Tool</span>
+      <span class="text-base font-bold text-ink">Semua Alat</span>
       <button id="mobile-menu-close" type="button" class="btn-ghost" aria-label="Tutup menu navigasi">
         <i data-lucide="x" class="h-5 w-5" aria-hidden="true"></i>
       </button>
     </div>
-    <nav aria-label="Daftar tool mobile" class="flex-1 overflow-y-auto p-3">
+    <nav aria-label="Daftar alat mobile" class="flex-1 overflow-y-auto p-3">
       <a href="#home" data-mobile-nav-item class="mb-2 flex min-h-[44px] items-center gap-2.5 rounded-sm px-3 py-2 text-sm font-medium text-ink no-underline hover:bg-subtle">
         <i data-lucide="grid-2x2" class="h-4 w-4 text-brand-fill" aria-hidden="true"></i>
-        <span>Beranda (Semua Tool)</span>
+        <span>Beranda (Semua Alat)</span>
       </a>
       <div id="mobile-nav-links" class="space-y-1 border-t border-[#DEE2E6] pt-2"></div>
     </nav>
-    <div class="border-t border-[#DEE2E6] bg-subtle px-4 py-3 text-xs text-muted-neutral">
-      <span id="mobile-server-status">Diproses lokal di browser.</span>
-    </div>
   </aside>
 
   <!-- Main Content -->
   <main id="main-content" tabindex="-1" class="flex-1">
-    <!-- Home View (Tool Hub ala iLovePDF) -->
+    <!-- Home View (Tool Hub) -->
     <section id="home-view" class="view-fade">
       <div class="border-b border-[#DEE2E6] bg-subtle">
-        <div class="mx-auto max-w-[1280px] px-4 py-10 text-center sm:px-6 sm:py-14">
-          <h1 class="mx-auto max-w-[24ch] text-3xl font-bold tracking-tight text-ink sm:text-[2.5rem] sm:leading-[1.15]">
-            Semua tool PDF &amp; gambar di satu tempat lokal
+        <div class="mx-auto max-w-[1280px] px-6 py-14 text-center sm:px-10 sm:py-16 lg:py-20">
+          <h1 class="mx-auto max-w-4xl text-3xl font-bold tracking-tight text-ink sm:text-[2.5rem] sm:leading-[1.18]">
+            Semua alat PDF dan gambar dalam satu tempat
           </h1>
-          <p class="mx-auto mt-3 max-w-[62ch] text-base text-muted-neutral">
-            Gabungkan, pisahkan, atur urutan halaman, dan konversi PDF maupun gambar langsung di mesin Anda tanpa iklan, tanpa batas ukuran, dan tanpa mengunggah file.
+          <p class="mx-auto mt-4 max-w-3xl text-base leading-relaxed text-muted-neutral sm:text-[1.0625rem]">
+            Gabungkan, pisahkan, putar, atur halaman, dan ubah format PDF atau gambar langsung dari browser. Tanpa iklan, tanpa batas ukuran, dan file tetap aman di perangkat Anda.
           </p>
 
           <!-- Category Filter Tabs + Search -->
-          <div class="mx-auto mt-7 flex max-w-[920px] flex-col items-stretch justify-center gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-            <div id="home-category-tabs" class="flex flex-wrap items-center justify-center gap-2" role="group" aria-label="Filter kategori tool"></div>
+          <div class="mx-auto mt-8 flex max-w-3xl flex-col items-stretch justify-center gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+            <div id="home-category-tabs" class="flex flex-wrap items-center justify-center gap-2" role="group" aria-label="Filter kategori alat"></div>
 
             <div class="relative mx-auto w-full max-w-[260px] sm:mx-0">
-              <label for="home-tool-search" class="sr-only">Cari tool</label>
+              <label for="home-tool-search" class="sr-only">Cari alat</label>
               <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-neutral" aria-hidden="true"></i>
               <input
                 id="home-tool-search"
                 type="search"
-                placeholder="Cari tool..."
+                placeholder="Cari alat..."
                 autocomplete="off"
                 class="field-input pl-9 pr-3 text-sm"
               >
@@ -156,25 +145,25 @@
       </div>
 
       <!-- Tool Cards Grid -->
-      <div class="mx-auto max-w-[1280px] px-4 py-8 sm:px-6 sm:py-10">
+      <div class="mx-auto max-w-[1280px] px-4 py-10 sm:px-6 sm:py-12">
         <div
           id="home-tools-grid"
           class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
         ></div>
 
         <div id="home-search-empty" class="hidden mx-auto max-w-md rounded-sm border border-[#DEE2E6] bg-subtle p-6 text-center">
-          <p class="text-base font-semibold text-ink">Tool tidak ditemukan</p>
-          <p class="mt-1 text-sm text-muted-neutral">Coba kata kunci lain seperti merge, split, rotate, jpg, atau pdf.</p>
+          <p class="text-base font-semibold text-ink">Alat tidak ditemukan</p>
+          <p class="mt-1 text-sm text-muted-neutral">Coba kata kunci lain seperti merge, split, rotate, remove, jpg, atau pdf.</p>
           <button id="home-search-reset" type="button" class="btn-secondary mt-4 text-sm">
-            Reset filter
+            Reset pencarian
           </button>
         </div>
 
         <!-- Upcoming Tools Section -->
-        <section id="home-upcoming-section" aria-labelledby="upcoming-heading" class="mt-12 border-t border-[#DEE2E6] pt-8">
-          <div class="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-            <h2 id="upcoming-heading" class="text-lg font-semibold text-ink">Dijadwalkan di Fase Berikutnya</h2>
-            <p class="text-sm text-muted">Menunggu implementasi Fase 2 &amp; 3 sesuai roadmap.</p>
+        <section id="home-upcoming-section" aria-labelledby="upcoming-heading" class="mt-14 border-t border-[#DEE2E6] pt-10">
+          <div class="mb-5 flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="upcoming-heading" class="text-lg font-semibold text-ink">Segera Hadir</h2>
+            <p class="text-sm text-muted">Alat tambahan yang sedang disiapkan untuk pembaruan berikutnya.</p>
           </div>
           <div id="home-upcoming-grid" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"></div>
         </section>
@@ -183,22 +172,18 @@
 
     <!-- Focused Tool Workspace View -->
     <section id="workspace-view" class="hidden view-fade">
-      <div class="mx-auto max-w-[980px] px-4 py-6 sm:px-6 sm:py-8">
+      <div class="mx-auto max-w-[980px] px-4 py-8 sm:px-6 sm:py-10">
         <div class="mb-6 border-b border-[#DEE2E6] pb-5">
-          <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div class="mb-3">
             <a href="#home" class="btn-ghost -ml-3 text-sm text-brand-fill">
               <i data-lucide="arrow-left" class="h-4 w-4" aria-hidden="true"></i>
-              <span>Semua Tool</span>
+              <span>Semua Alat</span>
             </a>
-            <span class="font-mono-tech inline-flex items-center gap-1.5 rounded-sm border border-[#DEE2E6] bg-subtle px-2.5 py-1 text-xs font-medium text-ink">
-              <i data-lucide="laptop" class="h-3.5 w-3.5 text-brand-fill" aria-hidden="true"></i>
-              <span id="tool-execution-badge">Client-Side</span>
-            </span>
           </div>
 
           <p id="tool-category-label" class="text-xs font-medium text-muted"></p>
           <h1 id="tool-title" class="mt-1 text-2xl font-bold tracking-tight text-ink sm:text-[2rem]"></h1>
-          <p id="tool-description" class="mt-1.5 max-w-[68ch] text-sm text-muted sm:text-base"></p>
+          <p id="tool-description" class="mt-2 max-w-[68ch] text-sm text-muted sm:text-base"></p>
         </div>
 
         <div id="tool-mount"></div>
@@ -209,8 +194,8 @@
   <!-- Minimal Footer -->
   <footer class="border-t border-[#DEE2E6] bg-surface">
     <div class="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-3 px-4 py-4 text-xs text-muted sm:px-6">
-      <p>Folioz · Personal PDF &amp; Image Toolbox berjalan lokal di mesin Anda.</p>
-      <a href="#home" class="font-medium text-brand-fill no-underline hover:underline">Lihat semua tool</a>
+      <p>Folioz · Alat pengolah PDF dan gambar langsung di perangkat Anda.</p>
+      <a href="#home" class="font-medium text-brand-fill no-underline hover:underline">Lihat semua alat</a>
     </div>
   </footer>
 

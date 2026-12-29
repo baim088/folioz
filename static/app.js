@@ -1,6 +1,6 @@
 import { mountMergeTool } from "/static/tools/merge.js";
-import { mountSplitTool } from "/static/tools/split.js";
-import { mountOrganizeTool } from "/static/tools/organize.js";
+import { mountExtractTool, mountRemoveTool, mountSplitTool } from "/static/tools/split.js";
+import { mountOrganizeTool, mountRotateTool } from "/static/tools/organize.js";
 import { mountImg2PdfTool } from "/static/tools/img2pdf.js";
 import { mountPdf2ImgTool } from "/static/tools/pdf2img.js";
 
@@ -9,103 +9,192 @@ const PDFJS_WORKER_SRC = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build
 export const TOOL_REGISTRY = [
   {
     id: "merge",
-    code: "F-01",
-    category: "PDF Dasar",
+    category: "Atur PDF",
     name: "Merge PDF",
-    shortName: "Merge PDF",
     icon: "files",
     iconTone: "bg-[#EBF3FF] text-[#0066D6]",
-    execution: "Client-Side",
-    description: "Gabungkan beberapa file PDF menjadi satu dokumen berurutan tanpa mengunggah file ke server.",
+    featuredInNav: true,
+    description: "Gabungkan beberapa file PDF menjadi satu dokumen sesuai urutan yang Anda inginkan.",
     keywords: ["gabung", "merge", "satukan", "combine", "pdf"],
     mount: mountMergeTool
   },
   {
     id: "split",
-    code: "F-02",
-    category: "PDF Dasar",
-    name: "Split, Extract & Remove",
-    shortName: "Split & Extract",
+    category: "Atur PDF",
+    name: "Split PDF",
     icon: "scissors",
     iconTone: "bg-[#EBF3FF] text-[#0066D6]",
-    execution: "Client-Side",
-    description: "Ekstrak halaman tertentu, hapus halaman yang tidak diperlukan, atau pecah PDF ke dalam arsip ZIP.",
-    keywords: ["split", "extract", "remove", "hapus", "pisah", "halaman", "pdf"],
+    featuredInNav: true,
+    description: "Pecah satu file PDF menjadi beberapa dokumen terpisah berdasarkan jumlah halaman.",
+    keywords: ["split", "pisah", "pecah", "potong", "zip", "pdf"],
     mount: mountSplitTool
   },
   {
+    id: "extract",
+    category: "Atur PDF",
+    name: "Extract Pages",
+    icon: "file-output",
+    iconTone: "bg-[#EBF3FF] text-[#0066D6]",
+    featuredInNav: false,
+    description: "Ambil halaman tertentu dari dokumen PDF untuk disimpan sebagai file PDF baru.",
+    keywords: ["extract", "ambil", "pilih", "halaman", "pdf"],
+    mount: mountExtractTool
+  },
+  {
+    id: "remove",
+    category: "Atur PDF",
+    name: "Remove Pages",
+    icon: "file-minus",
+    iconTone: "bg-[#EBF3FF] text-[#0066D6]",
+    featuredInNav: false,
+    description: "Hapus halaman yang tidak diperlukan dari dokumen PDF dengan cepat.",
+    keywords: ["remove", "hapus", "buang", "halaman", "pdf"],
+    mount: mountRemoveTool
+  },
+  {
     id: "organize",
-    code: "F-03",
-    category: "PDF Dasar",
-    name: "Organize & Rotate PDF",
-    shortName: "Organize & Rotate",
+    category: "Atur PDF",
+    name: "Organize PDF",
     icon: "layout-grid",
     iconTone: "bg-[#EBF3FF] text-[#0066D6]",
-    execution: "Client-Side",
-    description: "Atur ulang urutan halaman, putar sudut halaman, atau hapus halaman dengan pratinjau langsung.",
-    keywords: ["organize", "rotate", "putar", "urut", "susun", "thumbnail", "pdf"],
+    featuredInNav: false,
+    description: "Atur ulang urutan halaman PDF lewat pratinjau visual atau buang halaman tertentu.",
+    keywords: ["organize", "urut", "susun", "atur", "halaman", "thumbnail", "pdf"],
     mount: mountOrganizeTool
   },
   {
+    id: "rotate",
+    category: "Atur PDF",
+    name: "Rotate PDF",
+    icon: "rotate-cw",
+    iconTone: "bg-[#EBF3FF] text-[#0066D6]",
+    featuredInNav: true,
+    description: "Putar posisi halaman PDF 90, 180, atau 270 derajat secara satuan maupun sekaligus.",
+    keywords: ["rotate", "putar", "arah", "orientasi", "pdf"],
+    mount: mountRotateTool
+  },
+  {
     id: "img2pdf",
-    code: "F-09",
     category: "Konversi",
-    name: "Image ke PDF",
-    shortName: "Image ke PDF",
+    name: "Image to PDF",
     icon: "image-plus",
     iconTone: "bg-[#EEF8F0] text-[#1E7E34]",
-    execution: "Client-Side",
-    description: "Ubah gambar JPG, PNG, atau WebP menjadi satu file PDF. Mendukung drag-and-drop dan paste Ctrl+V.",
+    featuredInNav: true,
+    description: "Ubah gambar JPG, PNG, atau WebP menjadi satu dokumen PDF. Mendukung tempel lewat Ctrl+V.",
     keywords: ["image", "gambar", "jpg", "png", "webp", "pdf", "konversi", "paste"],
     mount: mountImg2PdfTool
   },
   {
     id: "pdf2img",
-    code: "F-10",
     category: "Konversi",
-    name: "PDF ke Image",
-    shortName: "PDF ke Image",
+    name: "PDF to Image",
     icon: "images",
     iconTone: "bg-[#EEF8F0] text-[#1E7E34]",
-    execution: "Client-Side",
-    description: "Render halaman PDF menjadi gambar JPG atau PNG dengan pilihan DPI dan unduh massal dalam ZIP.",
-    keywords: ["pdf", "image", "jpg", "png", "dpi", "zip", "render", "konversi"],
+    featuredInNav: true,
+    description: "Ubah halaman PDF menjadi gambar JPG atau PNG dengan pilihan resolusi dan unduh massal ZIP.",
+    keywords: ["pdf", "image", "gambar", "jpg", "png", "dpi", "zip", "konversi"],
     mount: mountPdf2ImgTool
   }
 ];
 
 const UPCOMING_TOOLS = [
   {
-    code: "F-06",
-    phase: "Fase 2",
-    category: "PDF Menengah",
+    category: "Optimasi PDF",
     name: "Compress PDF",
     icon: "minimize-2",
-    description: "Perkecil ukuran PDF dengan 3 preset kompresi (Ghostscript/pikepdf) dan perbandingan ukuran."
+    description: "Perkecil ukuran file PDF dengan pilihan tingkat kompresi tanpa mengurangi keterbacaan.",
+    keywords: ["compress", "kompres", "kecilkan", "ukuran", "pdf"]
   },
   {
-    code: "F-07",
-    phase: "Fase 2",
-    category: "PDF Menengah",
-    name: "Protect & Unlock PDF",
+    category: "Keamanan PDF",
+    name: "Protect PDF",
     icon: "lock",
-    description: "Tambahkan kata sandi pada dokumen PDF atau buka proteksi PDF dengan password yang sah."
+    description: "Kunci file PDF dengan kata sandi agar dokumen penting tidak dibuka sembarang orang.",
+    keywords: ["protect", "kunci", "password", "sandi", "pdf"]
   },
   {
-    code: "F-04/05",
-    phase: "Fase 2",
-    category: "PDF Dasar",
-    name: "Watermark, Page Numbers & Sign",
+    category: "Keamanan PDF",
+    name: "Unlock PDF",
+    icon: "unlock",
+    description: "Hapus kata sandi dari dokumen PDF milik Anda agar lebih mudah dibuka kembali.",
+    keywords: ["unlock", "buka", "password", "sandi", "pdf"]
+  },
+  {
+    category: "Edit PDF",
+    name: "Watermark PDF",
+    icon: "stamp",
+    description: "Tambahkan tanda air berupa teks atau logo pada halaman dokumen PDF.",
+    keywords: ["watermark", "tanda air", "logo", "teks", "pdf"]
+  },
+  {
+    category: "Edit PDF",
+    name: "Page Numbers",
+    icon: "hash",
+    description: "Tambahkan nomor halaman secara otomatis dengan posisi dan format yang rapi.",
+    keywords: ["page numbers", "nomor halaman", "halaman", "pdf"]
+  },
+  {
+    category: "Edit PDF",
+    name: "Crop PDF",
+    icon: "crop",
+    description: "Potong tepi atau margin berlebih pada halaman PDF sesuai area yang dibutuhkan.",
+    keywords: ["crop", "potong", "margin", "pdf"]
+  },
+  {
+    category: "Edit PDF",
+    name: "Sign PDF",
     icon: "pen-tool",
-    description: "Sisipkan watermark teks/logo, nomor halaman, crop margin, dan tanda tangan PNG transparan."
+    description: "Tempelkan gambar tanda tangan transparan langsung ke halaman dokumen PDF.",
+    keywords: ["sign", "tanda tangan", "ttd", "pdf"]
   },
   {
-    code: "F-11..16",
-    phase: "Fase 3",
-    category: "Konversi & Image",
-    name: "PDF ke MD/Word/Excel & Image HD",
+    category: "Edit PDF",
+    name: "Compare PDF",
+    icon: "git-compare-arrows",
+    description: "Bandingkan perbedaan teks antara dua versi dokumen PDF secara berdampingan.",
+    keywords: ["compare", "bandingkan", "diff", "pdf"]
+  },
+  {
+    category: "Konversi",
+    name: "PDF to Word",
+    icon: "file-text",
+    description: "Ubah file PDF menjadi dokumen Word (.docx) agar mudah disunting kembali.",
+    keywords: ["word", "docx", "konversi", "pdf"]
+  },
+  {
+    category: "Konversi",
+    name: "PDF to Excel",
     icon: "file-spreadsheet",
-    description: "Ekspor PDF ke Markdown, DOCX, XLSX, ekstrak gambar, resize/convert, serta AI Upscaler Image HD."
+    description: "Ekstrak tabel dari dokumen PDF menjadi lembar kerja Excel (.xlsx).",
+    keywords: ["excel", "xlsx", "tabel", "konversi", "pdf"]
+  },
+  {
+    category: "Konversi",
+    name: "PDF to Markdown",
+    icon: "file-code",
+    description: "Ubah isi dokumen PDF menjadi teks Markdown (.md) atau teks biasa (.txt).",
+    keywords: ["markdown", "md", "txt", "teks", "pdf"]
+  },
+  {
+    category: "Konversi",
+    name: "Extract Images",
+    icon: "image-down",
+    description: "Ambil semua gambar asli yang tertanam di dalam dokumen PDF ke dalam arsip ZIP.",
+    keywords: ["extract images", "ambil gambar", "gambar", "pdf"]
+  },
+  {
+    category: "Gambar",
+    name: "Image HD",
+    icon: "maximize-2",
+    description: "Tingkatkan ketajaman dan perbesar resolusi gambar hingga 2x atau 4x.",
+    keywords: ["image hd", "upscale", "hd", "resolusi", "gambar"]
+  },
+  {
+    category: "Gambar",
+    name: "Resize & Compress Image",
+    icon: "sliders-horizontal",
+    description: "Ubah dimensi, kompres ukuran, dan konversi format gambar JPG, PNG, atau WebP.",
+    keywords: ["resize", "compress", "convert", "gambar", "jpg", "png", "webp"]
   }
 ];
 
@@ -124,14 +213,14 @@ export function refreshIcons(root = document) {
 
 export function ensurePdfLib() {
   if (!window.PDFLib) {
-    throw new Error("Library pdf-lib belum selesai dimuat. Periksa koneksi internet untuk memuat CDN lalu muat ulang halaman.");
+    throw new Error("Komponen pengolah PDF belum selesai dimuat. Muat ulang halaman lalu coba kembali.");
   }
   return window.PDFLib;
 }
 
 export function ensurePdfJs() {
   if (!window.pdfjsLib) {
-    throw new Error("Library pdf.js belum selesai dimuat. Periksa koneksi internet untuk memuat CDN lalu muat ulang halaman.");
+    throw new Error("Komponen pratinjau PDF belum selesai dimuat. Muat ulang halaman lalu coba kembali.");
   }
   if (!pdfJsConfigured) {
     window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER_SRC;
@@ -142,7 +231,7 @@ export function ensurePdfJs() {
 
 export function ensureJsZip() {
   if (!window.JSZip) {
-    throw new Error("Library JSZip belum selesai dimuat. Periksa koneksi internet untuk memuat CDN lalu muat ulang halaman.");
+    throw new Error("Komponen pembuat arsip ZIP belum selesai dimuat. Muat ulang halaman lalu coba kembali.");
   }
   return window.JSZip;
 }
@@ -244,7 +333,7 @@ export async function canvasToBlob(canvas, mime = "image/png", quality) {
   try {
     return await new Promise((resolve, reject) => {
       canvas.toBlob(
-        (blob) => (blob ? resolve(blob) : reject(new Error("Gagal mengekspor gambar dari canvas."))),
+        (blob) => (blob ? resolve(blob) : reject(new Error("Gagal mengekspor gambar dari pratinjau."))),
         mime,
         quality
       );
@@ -743,13 +832,23 @@ function renderNavigation() {
   const mobileNav = document.getElementById("mobile-nav-links");
 
   if (topNav) {
-    topNav.innerHTML = TOOL_REGISTRY.map((tool) => `
+    const featuredLinks = TOOL_REGISTRY.filter((tool) => tool.featuredInNav)
+      .map((tool) => `
+        <a
+          href="#${tool.id}"
+          class="top-nav-link"
+          ${activeRoute === tool.id ? 'aria-current="page"' : ""}
+        >${escapeHtml(tool.name)}</a>
+      `)
+      .join("");
+
+    topNav.innerHTML = `${featuredLinks}
       <a
-        href="#${tool.id}"
+        href="#home"
         class="top-nav-link"
-        ${activeRoute === tool.id ? 'aria-current="page"' : ""}
-      >${escapeHtml(tool.shortName)}</a>
-    `).join("");
+        ${activeRoute === "home" ? 'aria-current="page"' : ""}
+      >Semua Alat</a>
+    `;
   }
 
   if (mobileNav) {
@@ -809,67 +908,67 @@ function renderHomeGrid() {
   if (!gridEl || !emptyEl) return;
 
   const query = searchQuery.trim().toLowerCase();
-  const filtered = TOOL_REGISTRY.filter((tool) => {
-    const matchesCategory = selectedCategory === "Semua" || tool.category === selectedCategory;
-    if (!matchesCategory) return false;
+
+  const matchesQuery = (item) => {
     if (!query) return true;
-    const haystack = [tool.name, tool.category, tool.description, ...tool.keywords].join(" ").toLowerCase();
+    const haystack = [item.name, item.category, item.description, ...(item.keywords || [])].join(" ").toLowerCase();
     return haystack.includes(query);
+  };
+
+  const filteredActive = TOOL_REGISTRY.filter((tool) => {
+    const matchesCategory = selectedCategory === "Semua" || tool.category === selectedCategory;
+    return matchesCategory && matchesQuery(tool);
   });
 
-  if (filtered.length === 0) {
-    gridEl.innerHTML = "";
-    emptyEl.classList.remove("hidden");
-  } else {
-    emptyEl.classList.add("hidden");
-    gridEl.innerHTML = filtered
-      .map((tool) => `
-        <a href="#${tool.id}" class="tool-hub-card">
-          <div>
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex h-10 w-10 items-center justify-center rounded-sm ${tool.iconTone}">
-                <i data-lucide="${tool.icon}" class="h-5 w-5" aria-hidden="true"></i>
-              </div>
-              <span class="font-mono-tech text-[11px] font-medium text-muted">${escapeHtml(tool.code)}</span>
-            </div>
-            <h2 class="mt-4 text-base font-semibold text-ink">${escapeHtml(tool.name)}</h2>
-            <p class="mt-1.5 text-sm leading-relaxed text-muted">${escapeHtml(tool.description)}</p>
+  const filteredUpcoming =
+    selectedCategory === "Semua"
+      ? UPCOMING_TOOLS.filter(matchesQuery)
+      : [];
+
+  gridEl.classList.toggle("hidden", filteredActive.length === 0);
+  gridEl.innerHTML = filteredActive
+    .map((tool) => `
+      <a href="#${tool.id}" class="tool-hub-card">
+        <div>
+          <div class="flex h-10 w-10 items-center justify-center rounded-sm ${tool.iconTone}">
+            <i data-lucide="${tool.icon}" class="h-5 w-5" aria-hidden="true"></i>
           </div>
-          <div class="mt-4 flex items-center justify-between border-t border-[#DEE2E6] pt-3 text-xs">
-            <span class="text-muted">${escapeHtml(tool.category)}</span>
-            <span class="font-mono-tech font-medium text-brand-fill">${escapeHtml(tool.execution)}</span>
-          </div>
-        </a>
-      `)
-      .join("");
-    refreshIcons(gridEl);
-  }
+          <h2 class="mt-4 text-base font-semibold text-ink">${escapeHtml(tool.name)}</h2>
+          <p class="mt-1.5 text-sm leading-relaxed text-muted">${escapeHtml(tool.description)}</p>
+        </div>
+        <div class="mt-4 border-t border-[#DEE2E6] pt-3 text-xs text-muted">
+          <span>${escapeHtml(tool.category)}</span>
+        </div>
+      </a>
+    `)
+    .join("");
+  refreshIcons(gridEl);
 
   if (upcomingSection && upcomingGrid) {
-    const showUpcoming = selectedCategory === "Semua" && !query;
-    upcomingSection.classList.toggle("hidden", !showUpcoming);
-    if (showUpcoming && upcomingGrid.children.length === 0) {
-      upcomingGrid.innerHTML = UPCOMING_TOOLS.map((item) => `
+    upcomingSection.classList.toggle("hidden", filteredUpcoming.length === 0);
+    upcomingGrid.innerHTML = filteredUpcoming
+      .map((item) => `
         <div class="tool-hub-card-upcoming" aria-disabled="true">
           <div>
             <div class="flex items-center justify-between gap-2">
               <div class="flex h-10 w-10 items-center justify-center rounded-sm border border-[#DEE2E6] bg-surface text-muted-neutral">
                 <i data-lucide="${item.icon}" class="h-5 w-5" aria-hidden="true"></i>
               </div>
-              <span class="font-mono-tech rounded-sm border border-[#DEE2E6] bg-surface px-2 py-0.5 text-[11px] font-medium text-muted-neutral">${escapeHtml(item.phase)}</span>
+              <span class="rounded-sm border border-[#DEE2E6] bg-surface px-2 py-0.5 text-[11px] font-medium text-muted-neutral">Segera Hadir</span>
             </div>
             <h3 class="mt-4 text-base font-semibold text-ink">${escapeHtml(item.name)}</h3>
             <p class="mt-1.5 text-sm leading-relaxed text-muted-neutral">${escapeHtml(item.description)}</p>
           </div>
-          <div class="mt-4 flex items-center justify-between border-t border-[#DEE2E6] pt-3 text-xs">
+          <div class="mt-4 border-t border-[#DEE2E6] pt-3 text-xs">
             <span>${escapeHtml(item.category)}</span>
-            <span class="font-mono-tech">${escapeHtml(item.code)}</span>
           </div>
         </div>
-      `).join("");
-      refreshIcons(upcomingGrid);
-    }
+      `)
+      .join("");
+    refreshIcons(upcomingGrid);
   }
+
+  emptyEl.classList.toggle("hidden", filteredActive.length > 0 || filteredUpcoming.length > 0);
 }
 
 function navigateTo(route) {
@@ -887,7 +986,7 @@ function navigateTo(route) {
 
   if (!tool) {
     activeRoute = "home";
-    document.title = "Folioz | Local PDF & Image Toolbox";
+    document.title = "Folioz | Alat PDF dan Gambar";
     homeView?.classList.remove("hidden");
     workspaceView?.classList.add("hidden");
     if (mountEl) mountEl.innerHTML = "";
@@ -906,12 +1005,10 @@ function navigateTo(route) {
   const categoryEl = document.getElementById("tool-category-label");
   const titleEl = document.getElementById("tool-title");
   const descEl = document.getElementById("tool-description");
-  const badgeEl = document.getElementById("tool-execution-badge");
 
-  if (categoryEl) categoryEl.textContent = `${tool.category} (${tool.code})`;
+  if (categoryEl) categoryEl.textContent = tool.category;
   if (titleEl) titleEl.textContent = tool.name;
   if (descEl) descEl.textContent = tool.description;
-  if (badgeEl) badgeEl.textContent = tool.execution;
 
   renderNavigation();
 
@@ -951,30 +1048,6 @@ function closeMobileDrawer() {
   if (wasOpen && lastFocusedBeforeDrawer instanceof HTMLElement) {
     lastFocusedBeforeDrawer.focus();
     lastFocusedBeforeDrawer = null;
-  }
-}
-
-async function checkServerHealth() {
-  const dot = document.getElementById("server-status-dot");
-  const text = document.getElementById("server-status-text");
-  const mobileText = document.getElementById("mobile-server-status");
-  if (!dot || !text) return;
-
-  try {
-    const response = await fetch("/api/health", { cache: "no-store" });
-    if (!response.ok) throw new Error("Health check failed");
-    const payload = await response.json();
-    if (payload.status === "ok") {
-      dot.className = "inline-block h-2 w-2 rounded-full bg-[#28A745]";
-      text.textContent = "127.0.0.1 aktif";
-      if (mobileText) mobileText.textContent = "Server lokal aktif (127.0.0.1).";
-      return;
-    }
-    throw new Error("Unexpected status");
-  } catch {
-    dot.className = "inline-block h-2 w-2 rounded-full bg-[#FFC107]";
-    text.textContent = "Mode browser";
-    if (mobileText) mobileText.textContent = "Mode browser (backend tidak merespons).";
   }
 }
 
@@ -1023,5 +1096,4 @@ document.addEventListener("DOMContentLoaded", () => {
   bindShellControls();
   refreshIcons(document);
   navigateTo(window.location.hash || "#home");
-  checkServerHealth();
 });
