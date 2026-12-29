@@ -34,7 +34,7 @@ export const TOOL_REGISTRY = [
     name: "Merge PDF",
     icon: "files",
     iconTone: "bg-[#EBF3FF] text-[#0066D6]",
-    description: "Gabungkan beberapa file PDF menjadi satu dokumen sesuai urutan yang Anda inginkan.",
+    description: "Gabungkan beberapa file PDF menjadi satu dokumen sesuai urutan yang diinginkan.",
     keywords: ["gabung", "merge", "satukan", "combine", "pdf"],
     mount: mountMergeTool
   },
@@ -44,7 +44,7 @@ export const TOOL_REGISTRY = [
     name: "Compress PDF",
     icon: "minimize-2",
     iconTone: "bg-[#FFF8E1] text-[#856404]",
-    description: "Perkecil ukuran file PDF dengan tiga pilihan tingkat kompresi dan perbandingan ukuran.",
+    description: "Kecilkan ukuran file PDF agar lebih mudah disimpan dan dibagikan.",
     keywords: ["compress", "kompres", "kecilkan", "ukuran", "hemat", "pdf"],
     mount: mountCompressTool
   },
@@ -54,7 +54,7 @@ export const TOOL_REGISTRY = [
     name: "Split PDF",
     icon: "scissors",
     iconTone: "bg-[#EBF3FF] text-[#0066D6]",
-    description: "Pecah satu file PDF menjadi beberapa dokumen terpisah berdasarkan jumlah halaman.",
+    description: "Pecah satu file PDF menjadi beberapa dokumen terpisah sesuai kebutuhan.",
     keywords: ["split", "pisah", "pecah", "potong", "zip", "pdf"],
     mount: mountSplitTool
   },
@@ -64,7 +64,7 @@ export const TOOL_REGISTRY = [
     name: "Image to PDF",
     icon: "image-plus",
     iconTone: "bg-[#EEF8F0] text-[#1E7E34]",
-    description: "Ubah gambar JPG, PNG, atau WebP menjadi satu dokumen PDF. Mendukung tempel lewat Ctrl+V.",
+    description: "Ubah satu atau beberapa gambar menjadi file PDF yang rapi.",
     keywords: ["image", "gambar", "jpg", "png", "webp", "pdf", "konversi", "paste"],
     mount: mountImg2PdfTool
   },
@@ -74,7 +74,7 @@ export const TOOL_REGISTRY = [
     name: "PDF to Word",
     icon: "file-text",
     iconTone: "bg-[#EEF8F0] text-[#1E7E34]",
-    description: "Ubah file PDF menjadi dokumen Word (.docx) agar mudah disunting kembali.",
+    description: "Ubah file PDF menjadi dokumen Word (.docx) agar mudah diedit.",
     keywords: ["word", "docx", "konversi", "pdf"],
     mount: mountPdfToWordTool
   },
@@ -84,7 +84,7 @@ export const TOOL_REGISTRY = [
     name: "PDF to Image",
     icon: "images",
     iconTone: "bg-[#EEF8F0] text-[#1E7E34]",
-    description: "Ubah halaman PDF menjadi gambar JPG atau PNG dengan pilihan resolusi dan unduh massal ZIP.",
+    description: "Ubah halaman PDF menjadi file gambar JPG atau PNG.",
     keywords: ["pdf", "image", "gambar", "jpg", "png", "dpi", "zip", "konversi"],
     mount: mountPdf2ImgTool
   },
@@ -94,7 +94,7 @@ export const TOOL_REGISTRY = [
     name: "Rotate PDF",
     icon: "rotate-cw",
     iconTone: "bg-[#EBF3FF] text-[#0066D6]",
-    description: "Putar posisi halaman PDF 90, 180, atau 270 derajat secara satuan maupun sekaligus.",
+    description: "Putar posisi halaman PDF yang miring atau terbalik dengan cepat.",
     keywords: ["rotate", "putar", "arah", "orientasi", "pdf"],
     mount: mountRotateTool
   },
@@ -104,7 +104,7 @@ export const TOOL_REGISTRY = [
     name: "Sign PDF",
     icon: "pen-tool",
     iconTone: "bg-[#F1F3F5] text-[#212529]",
-    description: "Bubuhkan tanda tangan PNG transparan atau gambar langsung ke halaman dokumen PDF.",
+    description: "Tambahkan tanda tangan ke halaman PDF dengan unggah gambar atau gores langsung.",
     keywords: ["sign", "tanda tangan", "ttd", "paraf", "pdf"],
     mount: mountSignTool
   },
@@ -114,7 +114,7 @@ export const TOOL_REGISTRY = [
     name: "Remove Pages",
     icon: "file-minus",
     iconTone: "bg-[#EBF3FF] text-[#0066D6]",
-    description: "Hapus halaman yang tidak diperlukan dari dokumen PDF dengan cepat.",
+    description: "Hapus halaman yang tidak diperlukan dari file PDF Anda.",
     keywords: ["remove", "hapus", "buang", "halaman", "pdf"],
     mount: mountRemoveTool
   },
@@ -124,7 +124,7 @@ export const TOOL_REGISTRY = [
     name: "Extract Pages",
     icon: "file-output",
     iconTone: "bg-[#EBF3FF] text-[#0066D6]",
-    description: "Ambil halaman tertentu dari dokumen PDF untuk disimpan sebagai file PDF baru.",
+    description: "Ambil halaman tertentu dari file PDF menjadi dokumen baru.",
     keywords: ["extract", "ambil", "pilih", "halaman", "pdf"],
     mount: mountExtractTool
   },
@@ -134,7 +134,7 @@ export const TOOL_REGISTRY = [
     name: "Organize PDF",
     icon: "layout-grid",
     iconTone: "bg-[#EBF3FF] text-[#0066D6]",
-    description: "Atur ulang urutan halaman PDF lewat pratinjau visual atau buang halaman tertentu.",
+    description: "Susun ulang urutan halaman atau hapus halaman yang tidak diperlukan.",
     keywords: ["organize", "urut", "susun", "atur", "halaman", "thumbnail", "pdf"],
     mount: mountOrganizeTool
   },
@@ -144,7 +144,7 @@ export const TOOL_REGISTRY = [
     name: "Compress Image",
     icon: "minimize-2",
     iconTone: "bg-[#EEF8F0] text-[#1E7E34]",
-    description: "Perkecil ukuran file gambar JPG, PNG, atau WebP dengan kontrol kualitas dan pratinjau hasil.",
+    description: "Kecilkan ukuran file gambar agar lebih ringan saat disimpan atau dikirim.",
     keywords: ["compress", "kompres", "kecilkan", "gambar", "jpg", "png", "webp", "paste"],
     mount: mountCompressImageTool
   },
@@ -154,7 +154,7 @@ export const TOOL_REGISTRY = [
     name: "Resize Image",
     icon: "scaling",
     iconTone: "bg-[#EEF8F0] text-[#1E7E34]",
-    description: "Ubah lebar dan tinggi gambar secara presisi dalam piksel atau skala persentase.",
+    description: "Ubah lebar dan tinggi gambar sesuai ukuran yang Anda butuhkan.",
     keywords: ["resize", "ukuran", "dimensi", "piksel", "skala", "gambar", "paste"],
     mount: mountResizeImageTool
   },
@@ -164,7 +164,7 @@ export const TOOL_REGISTRY = [
     name: "Protect PDF",
     icon: "lock",
     iconTone: "bg-[#FFF8E1] text-[#856404]",
-    description: "Kunci dokumen PDF dengan kata sandi agar tidak dibuka sembarang orang.",
+    description: "Kunci file PDF dengan kata sandi agar tidak dibuka sembarang orang.",
     keywords: ["protect", "kunci", "password", "sandi", "enkripsi", "pdf"],
     mount: mountProtectTool
   },
@@ -174,7 +174,7 @@ export const TOOL_REGISTRY = [
     name: "Unlock PDF",
     icon: "unlock",
     iconTone: "bg-[#FFF8E1] text-[#856404]",
-    description: "Hapus proteksi kata sandi dari dokumen PDF milik Anda agar mudah dibuka kembali.",
+    description: "Hapus kata sandi dari file PDF yang Anda miliki agar mudah dibuka kembali.",
     keywords: ["unlock", "buka", "password", "sandi", "dekripsi", "pdf"],
     mount: mountUnlockTool
   },
@@ -184,7 +184,7 @@ export const TOOL_REGISTRY = [
     name: "Watermark PDF",
     icon: "stamp",
     iconTone: "bg-[#F1F3F5] text-[#212529]",
-    description: "Tambahkan tanda air berupa teks atau logo pada halaman dokumen PDF.",
+    description: "Tambahkan tanda air berupa teks atau logo pada halaman PDF.",
     keywords: ["watermark", "tanda air", "logo", "teks", "stempel", "pdf"],
     mount: mountWatermarkTool
   },
@@ -194,7 +194,7 @@ export const TOOL_REGISTRY = [
     name: "Convert Image",
     icon: "repeat-2",
     iconTone: "bg-[#EEF8F0] text-[#1E7E34]",
-    description: "Ubah format gambar antar JPG, PNG, dan WebP secara cepat tanpa mengubah resolusi.",
+    description: "Ubah format gambar antar JPG, PNG, dan WebP dengan mudah.",
     keywords: ["convert", "konversi", "format", "gambar", "jpg", "png", "webp", "paste"],
     mount: mountConvertImageTool
   },
@@ -204,7 +204,7 @@ export const TOOL_REGISTRY = [
     name: "Page Numbers",
     icon: "hash",
     iconTone: "bg-[#F1F3F5] text-[#212529]",
-    description: "Tambahkan nomor halaman secara otomatis dengan pilihan posisi dan format.",
+    description: "Tambahkan nomor halaman otomatis dengan posisi dan format sesuai pilihan.",
     keywords: ["page numbers", "nomor halaman", "halaman", "penomoran", "pdf"],
     mount: mountPageNumbersTool
   },
@@ -214,7 +214,7 @@ export const TOOL_REGISTRY = [
     name: "PDF to Excel",
     icon: "file-spreadsheet",
     iconTone: "bg-[#EEF8F0] text-[#1E7E34]",
-    description: "Ekstrak tabel dari dokumen PDF menjadi lembar kerja Excel (.xlsx).",
+    description: "Ambil tabel dari file PDF menjadi lembar kerja Excel (.xlsx).",
     keywords: ["excel", "xlsx", "tabel", "konversi", "pdf"],
     mount: mountPdfToExcelTool
   },
@@ -224,7 +224,7 @@ export const TOOL_REGISTRY = [
     name: "Crop PDF",
     icon: "crop",
     iconTone: "bg-[#F1F3F5] text-[#212529]",
-    description: "Potong margin berlebih pada halaman PDF dengan pratinjau garis potong langsung.",
+    description: "Potong bagian tepi halaman PDF agar tampilannya lebih rapi.",
     keywords: ["crop", "potong", "margin", "tepi", "pdf"],
     mount: mountCropTool
   },
@@ -234,7 +234,7 @@ export const TOOL_REGISTRY = [
     name: "Image HD",
     icon: "maximize-2",
     iconTone: "bg-[#EEF8F0] text-[#1E7E34]",
-    description: "Tingkatkan ketajaman dan perbesar resolusi gambar hingga 2x atau 4x.",
+    description: "Perbesar resolusi dan pertajam detail gambar hingga 2x atau 4x.",
     keywords: ["image hd", "upscale", "hd", "resolusi", "gambar", "paste"],
     mount: mountImageHdTool
   },
@@ -244,7 +244,7 @@ export const TOOL_REGISTRY = [
     name: "Extract Images",
     icon: "image-down",
     iconTone: "bg-[#EEF8F0] text-[#1E7E34]",
-    description: "Ambil semua gambar asli yang tertanam di dalam dokumen PDF ke dalam arsip ZIP.",
+    description: "Ambil semua gambar yang ada di dalam file PDF secara otomatis.",
     keywords: ["extract images", "ambil gambar", "gambar", "zip", "pdf"],
     mount: mountExtractImagesTool
   },
@@ -254,7 +254,7 @@ export const TOOL_REGISTRY = [
     name: "PDF to Markdown",
     icon: "file-code",
     iconTone: "bg-[#EEF8F0] text-[#1E7E34]",
-    description: "Ubah isi dokumen PDF menjadi teks Markdown (.md) atau teks biasa (.txt).",
+    description: "Ubah isi teks file PDF menjadi format Markdown (.md) atau teks biasa.",
     keywords: ["markdown", "md", "txt", "teks", "konversi", "pdf"],
     mount: mountPdfToMdTool
   },
@@ -264,7 +264,7 @@ export const TOOL_REGISTRY = [
     name: "Compare PDF",
     icon: "git-compare-arrows",
     iconTone: "bg-[#F1F3F5] text-[#212529]",
-    description: "Bandingkan perbedaan teks antara dua versi dokumen PDF secara berdampingan.",
+    description: "Bandingkan perbedaan isi teks antara dua file PDF secara langsung.",
     keywords: ["compare", "bandingkan", "diff", "perbedaan", "pdf"],
     mount: mountCompareTool
   }
@@ -287,14 +287,14 @@ export function refreshIcons(root = document) {
 
 export function ensurePdfLib() {
   if (!window.PDFLib) {
-    throw new Error("Komponen pengolah PDF belum selesai dimuat. Muat ulang halaman lalu coba kembali.");
+    throw new Error("Fitur pengolah PDF belum siap. Muat ulang halaman lalu coba lagi.");
   }
   return window.PDFLib;
 }
 
 export function ensurePdfJs() {
   if (!window.pdfjsLib) {
-    throw new Error("Komponen pratinjau PDF belum selesai dimuat. Muat ulang halaman lalu coba kembali.");
+    throw new Error("Pratinjau PDF belum siap. Muat ulang halaman lalu coba lagi.");
   }
   if (!pdfJsConfigured) {
     window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER_SRC;
@@ -305,7 +305,7 @@ export function ensurePdfJs() {
 
 export function ensureJsZip() {
   if (!window.JSZip) {
-    throw new Error("Komponen pembuat arsip ZIP belum selesai dimuat. Muat ulang halaman lalu coba kembali.");
+    throw new Error("Fitur unduh ZIP belum siap. Muat ulang halaman lalu coba lagi.");
   }
   return window.JSZip;
 }
@@ -407,7 +407,7 @@ export async function canvasToBlob(canvas, mime = "image/png", quality) {
   try {
     return await new Promise((resolve, reject) => {
       canvas.toBlob(
-        (blob) => (blob ? resolve(blob) : reject(new Error("Gagal mengekspor gambar dari pratinjau."))),
+        (blob) => (blob ? resolve(blob) : reject(new Error("Gagal memproses gambar. Coba ulangi lagi."))),
         mime,
         quality
       );
@@ -427,7 +427,7 @@ export function loadImageElement(url) {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => resolve({ width: img.naturalWidth, height: img.naturalHeight, img });
-    img.onerror = () => reject(new Error("Gambar tidak dapat dibaca oleh browser."));
+    img.onerror = () => reject(new Error("File gambar tidak dapat dibuka. Pastikan file tidak rusak."));
     img.src = url;
   });
 }
@@ -521,7 +521,7 @@ function sendFormRequest(url, formData, responseType, callbacks = {}) {
     });
 
     xhr.onerror = () => {
-      reject(new Error("Server lokal tidak dapat dihubungi. Pastikan server Folioz sedang berjalan."));
+      reject(new Error("Tidak dapat terhubung ke server lokal. Pastikan aplikasi Folioz sedang berjalan."));
     };
 
     xhr.onload = async () => {
@@ -537,7 +537,7 @@ function sendFormRequest(url, formData, responseType, callbacks = {}) {
       }
 
       if (xhr.status < 200 || xhr.status >= 300) {
-        let detail = "Terjadi kesalahan saat memproses file di server.";
+        let detail = "Terjadi kendala saat memproses file. Coba ulangi lagi.";
         try {
           const text = responseType === "blob" ? await xhr.response.text() : xhr.responseText;
           const payload = JSON.parse(text);
@@ -572,15 +572,15 @@ export async function postFormForJson(url, formData, callbacks = {}) {
 export function parsePageRanges(input, maxPages) {
   const trimmed = String(input || "").trim();
   if (!trimmed) {
-    return { pages: [], error: "Masukkan nomor atau rentang halaman, misalnya 1-3, 5." };
+    return { pages: [], error: "Masukkan nomor atau rentang halaman, contoh: 1-3, 5." };
   }
   if (!Number.isInteger(maxPages) || maxPages < 1) {
-    return { pages: [], error: "Jumlah halaman dokumen tidak valid." };
+    return { pages: [], error: "Jumlah halaman file tidak valid." };
   }
 
   const parts = trimmed.split(",").map((part) => part.trim()).filter(Boolean);
   if (parts.length === 0) {
-    return { pages: [], error: "Format rentang halaman kosong." };
+    return { pages: [], error: "Nomor halaman masih kosong." };
   }
 
   const result = [];
@@ -590,7 +590,7 @@ export function parsePageRanges(input, maxPages) {
     if (/^\d+$/.test(part)) {
       const pageNum = Number(part);
       if (pageNum < 1 || pageNum > maxPages) {
-        return { pages: [], error: `Halaman ${pageNum} di luar batas dokumen (1 sampai ${maxPages}).` };
+        return { pages: [], error: `Halaman ${pageNum} melebihi jumlah halaman file (1-${maxPages}).` };
       }
       if (!seen.has(pageNum)) {
         seen.add(pageNum);
@@ -601,16 +601,16 @@ export function parsePageRanges(input, maxPages) {
 
     const match = part.match(/^(\d+)\s*-\s*(\d+)$/);
     if (!match) {
-      return { pages: [], error: `Format "${part}" tidak dikenali. Gunakan angka atau rentang seperti 1-3, 5.` };
+      return { pages: [], error: `Format "${part}" tidak valid. Contoh yang benar: 1-3, 5.` };
     }
 
     const start = Number(match[1]);
     const end = Number(match[2]);
     if (start < 1 || end < 1 || start > maxPages || end > maxPages) {
-      return { pages: [], error: `Rentang "${part}" melebihi jumlah halaman dokumen (1 sampai ${maxPages}).` };
+      return { pages: [], error: `Rentang "${part}" melebihi jumlah halaman file (1-${maxPages}).` };
     }
     if (start > end) {
-      return { pages: [], error: `Rentang "${part}" terbalik. Angka awal harus lebih kecil atau sama dengan angka akhir.` };
+      return { pages: [], error: `Rentang "${part}" terbalik. Angka awal harus lebih kecil dari angka akhir.` };
     }
 
     for (let page = start; page <= end; page += 1) {
@@ -851,8 +851,8 @@ export function createPdfPreviewStage(container, config) {
             <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-sm border border-[#DEE2E6] bg-surface text-[#856404]">
               <i data-lucide="lock" class="h-6 w-6" aria-hidden="true"></i>
             </div>
-            <p class="mt-3 text-sm font-semibold text-ink">Dokumen terkunci kata sandi</p>
-            <p class="mt-1 text-xs text-muted-neutral">Masukkan kata sandi di panel kanan untuk membuka proteksi PDF ini.</p>
+            <p class="mt-3 text-sm font-semibold text-ink">File PDF ini terkunci</p>
+            <p class="mt-1 text-xs text-muted-neutral">Masukkan kata sandi di panel kanan untuk membuka file ini.</p>
           </div>
         ` : `
           <div data-stage-skel class="skeleton-shimmer h-[360px] w-[260px]"></div>
@@ -860,7 +860,7 @@ export function createPdfPreviewStage(container, config) {
             <img
               data-stage-img
               src=""
-              alt="Pratinjau halaman dokumen ${escapeHtml(config.filename)}"
+              alt="Pratinjau halaman ${escapeHtml(config.filename)}"
               class="block max-h-[520px] w-auto max-w-full select-none"
             >
             <div data-stage-overlay class="pointer-events-none absolute inset-0 overflow-hidden"></div>
@@ -869,8 +869,8 @@ export function createPdfPreviewStage(container, config) {
             <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-sm border border-[#DEE2E6] bg-surface text-muted-neutral">
               <i data-lucide="file-text" class="h-6 w-6" aria-hidden="true"></i>
             </div>
-            <p class="mt-3 text-sm font-medium text-ink">Pratinjau tidak tersedia</p>
-            <p class="mt-1 text-xs text-muted-neutral">File tetap dapat diproses melalui panel pengaturan di sebelah kanan.</p>
+            <p class="mt-3 text-sm font-medium text-ink">Pratinjau tidak dapat ditampilkan</p>
+            <p class="mt-1 text-xs text-muted-neutral">File tetap bisa diproses lewat pengaturan di sebelah kanan.</p>
           </div>
         `}
       </div>
@@ -1115,8 +1115,8 @@ export function createDropzone(container, options) {
       `;
     } else {
       const dropPrompt = enablePaste
-        ? "atau tarik file ke area ini, maupun tempel dengan Ctrl+V"
-        : "atau tarik dan lepas file ke area ini";
+        ? "atau tarik file ke sini, atau tempel dengan Ctrl+V"
+        : "atau tarik dan lepas file ke sini";
 
       container.innerHTML = `
         <div data-dz-area class="dropzone-minimal">
@@ -1156,9 +1156,9 @@ export function createDropzone(container, options) {
     }
 
     const errors = [];
-    if (invalidType.length > 0) errors.push(`Format tidak didukung: ${invalidType.join(", ")}.`);
-    if (emptyFiles.length > 0) errors.push(`File kosong (0 B): ${emptyFiles.join(", ")}.`);
-    if (oversized.length > 0) errors.push(`Melebihi batas ${formatBytes(maxFileSizeBytes)}: ${oversized.join(", ")}.`);
+    if (invalidType.length > 0) errors.push(`Format file tidak didukung: ${invalidType.join(", ")}.`);
+    if (emptyFiles.length > 0) errors.push(`File kosong tidak dapat diproses: ${emptyFiles.join(", ")}.`);
+    if (oversized.length > 0) errors.push(`Ukuran file melebihi batas ${formatBytes(maxFileSizeBytes)}: ${oversized.join(", ")}.`);
 
     if (errors.length > 0 && typeof onError === "function") {
       onError(errors.join(" "));
@@ -1361,9 +1361,9 @@ function renderAllToolsDropdown() {
     <div class="mega-dropdown-panel">
       <div class="grid grid-cols-5 gap-4 p-5">${columnsHtml}</div>
       <div class="flex items-center justify-between border-t border-[#DEE2E6] bg-subtle px-5 py-2.5 text-xs text-muted-neutral">
-        <span>${TOOL_REGISTRY.length} alat PDF dan gambar tersedia secara lokal.</span>
+        <span>${TOOL_REGISTRY.length} alat PDF dan gambar siap digunakan di perangkat Anda.</span>
         <a href="#home" data-mega-item class="font-semibold text-brand-fill no-underline hover:underline">
-          Lihat halaman semua alat
+          Lihat semua alat
         </a>
       </div>
     </div>
