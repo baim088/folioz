@@ -171,20 +171,19 @@
     </section>
 
     <!-- Focused Tool Workspace View -->
-    <section id="workspace-view" class="hidden view-fade">
-      <div class="mx-auto max-w-[980px] px-4 py-8 sm:px-6 sm:py-10">
-        <div class="mb-6 border-b border-[#DEE2E6] pb-5">
-          <div class="mb-3">
-            <a href="#home" class="btn-ghost -ml-3 text-sm text-brand-fill">
-              <i data-lucide="arrow-left" class="h-4 w-4" aria-hidden="true"></i>
-              <span>Semua Alat</span>
-            </a>
-          </div>
-
-          <p id="tool-category-label" class="text-xs font-medium text-muted"></p>
-          <h1 id="tool-title" class="mt-1 text-2xl font-bold tracking-tight text-ink sm:text-[2rem]"></h1>
-          <p id="tool-description" class="mt-2 max-w-[68ch] text-sm text-muted sm:text-base"></p>
+    <section id="workspace-view" data-has-files="false" class="hidden view-fade">
+      <div class="mx-auto max-w-[980px] px-4 py-6 sm:px-6 sm:py-8">
+        <div class="mb-4">
+          <a href="#home" class="btn-ghost -ml-3 text-sm text-muted-neutral hover:text-ink">
+            <i data-lucide="arrow-left" class="h-4 w-4" aria-hidden="true"></i>
+            <span>Semua Alat</span>
+          </a>
         </div>
+
+        <header id="workspace-header" class="workspace-header">
+          <h1 id="tool-title" class="text-3xl font-bold tracking-tight text-ink sm:text-[2.25rem]"></h1>
+          <p id="tool-description" class="workspace-desc mt-2.5 text-sm text-muted sm:text-base"></p>
+        </header>
 
         <div id="tool-mount"></div>
       </div>

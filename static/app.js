@@ -815,7 +815,15 @@ export function createDropzone(container, options) {
   const inputId = `dz-input-${Math.random().toString(36).slice(2, 9)}`;
   let compact = false;
 
+  function syncWorkspaceState() {
+    const workspaceView = document.getElementById("workspace-view");
+    if (workspaceView) {
+      workspaceView.setAttribute("data-has-files", String(compact));
+    }
+  }
+
   function render() {
+    syncWorkspaceState();
     if (compact) {
       container.innerHTML = `
         <div data-dz-area class="dropzone flex flex-wrap items-center justify-between gap-3 px-4 py-3">
@@ -836,19 +844,17 @@ export function createDropzone(container, options) {
         </div>
       `;
     } else {
+      const dropPrompt = enablePaste
+        ? "atau tarik file ke area ini, maupun tempel dengan Ctrl+V"
+        : "atau tarik dan lepas file ke area ini";
+
       container.innerHTML = `
-        <div data-dz-area class="dropzone flex flex-col items-center justify-center px-6 py-10 text-center sm:py-12">
-          <div class="flex h-12 w-12 items-center justify-center rounded-sm border border-[#DEE2E6] bg-surface text-brand-fill">
-            <i data-lucide="upload-cloud" class="h-6 w-6" aria-hidden="true"></i>
-          </div>
-          <h2 class="mt-4 text-base font-semibold text-ink">${escapeHtml(title)}</h2>
-          <p class="mt-1 max-w-md text-sm text-muted-neutral">${escapeHtml(subtitle)}</p>
+        <div data-dz-area class="dropzone-minimal">
           <input id="${inputId}" type="file" class="sr-only" ${accept ? `accept="${escapeHtml(accept)}"` : ""} ${multiple ? "multiple" : ""}>
-          <button type="button" data-dz-trigger class="btn-primary mt-5">
-            <i data-lucide="folder-open" class="h-4 w-4" aria-hidden="true"></i>
+          <button type="button" data-dz-trigger class="btn-primary dropzone-cta">
             <span>${escapeHtml(buttonLabel)}</span>
           </button>
-          ${hint ? `<p class="font-mono-tech mt-4 text-xs text-muted-neutral">${escapeHtml(hint)}</p>` : ""}
+          <p class="mt-3.5 text-sm text-muted">${escapeHtml(dropPrompt)}</p>
         </div>
       `;
     }
@@ -1133,13 +1139,12 @@ function navigateTo(route) {
   activeRoute = tool.id;
   document.title = `${tool.name} | Folioz`;
   homeView?.classList.add("hidden");
+  workspaceView?.setAttribute("data-has-files", "false");
   workspaceView?.classList.remove("hidden");
 
-  const categoryEl = document.getElementById("tool-category-label");
   const titleEl = document.getElementById("tool-title");
   const descEl = document.getElementById("tool-description");
 
-  if (categoryEl) categoryEl.textContent = tool.category;
   if (titleEl) titleEl.textContent = tool.name;
   if (descEl) descEl.textContent = tool.description;
 
