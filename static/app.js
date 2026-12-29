@@ -237,8 +237,6 @@ let selectedCategory = "Semua";
 let searchQuery = "";
 let pdfJsConfigured = false;
 let lastFocusedBeforeDrawer = null;
-const summaryThumbUrls = new WeakMap();
-const summaryRenderTokens = new WeakMap();
 
 export function refreshIcons(root = document) {
   if (window.lucide && typeof window.lucide.createIcons === "function") {
@@ -744,86 +742,165 @@ export function renderResultPanel(container, config) {
   refreshIcons(container);
 }
 
-export function renderFileSummaryCard(container, config) {
-  if (!container) return;
+export function createPdfPreviewStage(container, config) {
+  let currentUrl = null;
+  let cachedBytes = null;
+  let currentPage = 1;
+  let totalPages = 1;
+  let renderToken = 0;
+  let destroyed = false;
 
-  const prevUrl = summaryThumbUrls.get(container);
-  if (prevUrl) {
-    URL.revokeObjectURL(prevUrl);
-    summaryThumbUrls.delete(container);
+  function revokeCurrent() {
+    if (currentUrl) {
+      URL.revokeObjectURL(currentUrl);
+      currentUrl = null;
+    }
   }
-  const token = (summaryRenderTokens.get(container) || 0) + 1;
-  summaryRenderTokens.set(container, token);
 
-  if (!config) {
-    container.innerHTML = "";
-    return;
+  if (!container || !config) {
+    if (container) container.innerHTML = "";
+    return { destroy: () => {} };
   }
 
-  const hasPreview = Boolean(config.previewSource);
-  const thumbHtml = hasPreview
-    ? `
-      <div data-summary-thumb class="relative flex h-16 w-12 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-[#DEE2E6] bg-subtle">
-        <div data-summary-skel class="skeleton-shimmer h-full w-full"></div>
-        <img data-summary-img src="" alt="Pratinjau halaman pertama ${escapeHtml(config.filename)}" width="48" height="64" class="hidden h-full w-full object-contain bg-surface">
-        <i data-summary-fallback data-lucide="${escapeHtml(config.icon || "file-text")}" class="hidden h-5 w-5 text-brand-fill" aria-hidden="true"></i>
-      </div>
-    `
-    : `
-      <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm border border-[#DEE2E6] bg-subtle text-brand-fill">
-        <i data-lucide="${escapeHtml(config.icon || "file-text")}" class="h-5 w-5" aria-hidden="true"></i>
-      </div>
-    `;
+  const locked = Boolean(config.locked);
 
   container.innerHTML = `
-    <div class="folioz-card flex flex-wrap items-center justify-between gap-3 p-4">
-      <div class="flex min-w-0 items-center gap-3">
-        ${thumbHtml}
-        <div class="min-w-0">
+    <div class="folioz-card overflow-hidden">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#DEE2E6] bg-surface px-4 py-3">
+        <div class="min-w-0 flex-1">
           <p class="truncate text-sm font-semibold text-ink" title="${escapeHtml(config.filename)}">${escapeHtml(config.filename)}</p>
-          <p class="font-mono-tech mt-0.5 text-xs text-muted">${escapeHtml(config.meta)}</p>
+          <p data-stage-meta class="font-mono-tech mt-0.5 text-xs text-muted">${escapeHtml(config.meta || "")}</p>
+        </div>
+
+        <div class="flex shrink-0 items-center gap-1.5">
+          ${locked ? "" : `
+            <div data-stage-pager class="hidden items-center gap-1">
+              <button type="button" data-stage-prev class="btn-ghost px-2" aria-label="Halaman sebelumnya">
+                <i data-lucide="chevron-left" class="h-4 w-4" aria-hidden="true"></i>
+              </button>
+              <span data-stage-page-label class="font-mono-tech min-w-[52px] text-center text-xs text-muted">1 / 1</span>
+              <button type="button" data-stage-next class="btn-ghost px-2" aria-label="Halaman berikutnya">
+                <i data-lucide="chevron-right" class="h-4 w-4" aria-hidden="true"></i>
+              </button>
+            </div>
+          `}
+          ${config.onReplace ? `
+            <button type="button" data-stage-replace class="btn-ghost btn-ghost-danger text-xs sm:text-sm">
+              <i data-lucide="refresh-cw" class="h-4 w-4" aria-hidden="true"></i>
+              <span>Ganti File</span>
+            </button>
+          ` : ""}
         </div>
       </div>
-      ${config.onAction ? `
-        <button type="button" data-summary-action class="btn-ghost btn-ghost-danger text-sm">
-          <i data-lucide="trash-2" class="h-4 w-4" aria-hidden="true"></i>
-          <span>${escapeHtml(config.actionLabel || "Ganti File")}</span>
-        </button>
-      ` : ""}
+
+      <div class="flex min-h-[380px] items-center justify-center bg-subtle p-5 sm:min-h-[460px] sm:p-6">
+        ${locked ? `
+          <div class="max-w-xs text-center">
+            <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-sm border border-[#DEE2E6] bg-surface text-[#856404]">
+              <i data-lucide="lock" class="h-6 w-6" aria-hidden="true"></i>
+            </div>
+            <p class="mt-3 text-sm font-semibold text-ink">Dokumen terkunci kata sandi</p>
+            <p class="mt-1 text-xs text-muted-neutral">Masukkan kata sandi di panel kanan untuk membuka proteksi PDF ini.</p>
+          </div>
+        ` : `
+          <div data-stage-skel class="skeleton-shimmer h-[360px] w-[260px]"></div>
+          <img
+            data-stage-img
+            src=""
+            alt="Pratinjau halaman dokumen ${escapeHtml(config.filename)}"
+            class="hidden max-h-[520px] w-auto max-w-full rounded-sm border border-[#ADB5BD] bg-surface shadow-[0_2px_8px_rgba(0,0,0,0.06)]"
+          >
+          <div data-stage-fallback class="hidden max-w-xs text-center">
+            <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-sm border border-[#DEE2E6] bg-surface text-muted-neutral">
+              <i data-lucide="file-text" class="h-6 w-6" aria-hidden="true"></i>
+            </div>
+            <p class="mt-3 text-sm font-medium text-ink">Pratinjau tidak tersedia</p>
+            <p class="mt-1 text-xs text-muted-neutral">File tetap dapat diproses melalui panel pengaturan di sebelah kanan.</p>
+          </div>
+        `}
+      </div>
     </div>
   `;
 
-  if (config.onAction) {
-    container.querySelector("[data-summary-action]")?.addEventListener("click", config.onAction);
+  if (config.onReplace) {
+    container.querySelector("[data-stage-replace]")?.addEventListener("click", config.onReplace);
   }
   refreshIcons(container);
 
-  if (hasPreview) {
-    (async () => {
-      try {
-        const bytes = config.previewSource instanceof Uint8Array
-          ? config.previewSource
-          : new Uint8Array(await config.previewSource.arrayBuffer());
-        const result = await renderPdfPagePreview(bytes, 1, 120);
-        if (summaryRenderTokens.get(container) !== token || !container.isConnected) {
-          URL.revokeObjectURL(result.url);
-          return;
-        }
-        summaryThumbUrls.set(container, result.url);
-        const img = container.querySelector("[data-summary-img]");
-        const skel = container.querySelector("[data-summary-skel]");
-        if (img) {
-          img.src = result.url;
-          img.classList.remove("hidden");
-        }
-        if (skel) skel.classList.add("hidden");
-      } catch {
-        if (summaryRenderTokens.get(container) !== token || !container.isConnected) return;
-        container.querySelector("[data-summary-skel]")?.classList.add("hidden");
-        container.querySelector("[data-summary-fallback]")?.classList.remove("hidden");
+  const pagerEl = container.querySelector("[data-stage-pager]");
+  const prevBtn = container.querySelector("[data-stage-prev]");
+  const nextBtn = container.querySelector("[data-stage-next]");
+  const pageLabel = container.querySelector("[data-stage-page-label]");
+  const skelEl = container.querySelector("[data-stage-skel]");
+  const imgEl = container.querySelector("[data-stage-img]");
+  const fallbackEl = container.querySelector("[data-stage-fallback]");
+
+  async function renderPage(pageNum) {
+    if (destroyed || locked || !config.source) return;
+    const token = ++renderToken;
+    skelEl?.classList.remove("hidden");
+    imgEl?.classList.add("hidden");
+    fallbackEl?.classList.add("hidden");
+
+    try {
+      if (!cachedBytes) {
+        cachedBytes = config.source instanceof Uint8Array
+          ? config.source
+          : new Uint8Array(await config.source.arrayBuffer());
       }
-    })();
+      const result = await renderPdfPagePreview(cachedBytes, pageNum, 600);
+      if (destroyed || token !== renderToken || !container.isConnected) {
+        URL.revokeObjectURL(result.url);
+        return;
+      }
+
+      revokeCurrent();
+      currentUrl = result.url;
+      currentPage = result.pageNum;
+      totalPages = result.pageCount;
+
+      if (imgEl) {
+        imgEl.src = result.url;
+        imgEl.width = result.width;
+        imgEl.height = result.height;
+        imgEl.classList.remove("hidden");
+      }
+      skelEl?.classList.add("hidden");
+
+      if (pagerEl && pageLabel && prevBtn && nextBtn) {
+        pagerEl.classList.toggle("hidden", totalPages <= 1);
+        pagerEl.classList.toggle("flex", totalPages > 1);
+        pageLabel.textContent = `${currentPage} / ${totalPages}`;
+        prevBtn.disabled = currentPage <= 1;
+        nextBtn.disabled = currentPage >= totalPages;
+      }
+    } catch {
+      if (destroyed || token !== renderToken || !container.isConnected) return;
+      skelEl?.classList.add("hidden");
+      fallbackEl?.classList.remove("hidden");
+    }
   }
+
+  if (!locked && config.source) {
+    prevBtn?.addEventListener("click", () => {
+      if (currentPage > 1) renderPage(currentPage - 1);
+    });
+    nextBtn?.addEventListener("click", () => {
+      if (currentPage < totalPages) renderPage(currentPage + 1);
+    });
+    renderPage(1);
+  }
+
+  return {
+    goToPage: renderPage,
+    destroy() {
+      destroyed = true;
+      renderToken += 1;
+      revokeCurrent();
+      cachedBytes = null;
+      container.innerHTML = "";
+    }
+  };
 }
 
 export function renderOrderItemControls({ index, total, label }) {

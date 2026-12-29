@@ -349,6 +349,10 @@ select:disabled,
   max-width: 44rem;
 }
 
+#workspace-view[data-has-files="true"] .workspace-shell {
+  max-width: 1280px;
+}
+
 #workspace-view[data-has-files="true"] .workspace-header {
   margin-bottom: 1.5rem;
   padding-bottom: 1.25rem;
@@ -362,6 +366,25 @@ select:disabled,
 
 #workspace-view[data-has-files="true"] .workspace-desc {
   max-width: 68ch;
+}
+
+/* Shared 2-column tool workspace: preview center/left + sticky config panel right */
+.tool-split-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+@media (min-width: 1024px) {
+  .tool-split-layout {
+    grid-template-columns: minmax(0, 1fr) 340px;
+  }
+
+  .tool-config-panel {
+    position: sticky;
+    top: 84px;
+  }
 }
 
 /* Dropzone */
