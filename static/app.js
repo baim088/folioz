@@ -14,6 +14,7 @@ export const TOOL_REGISTRY = [
     name: "Merge PDF",
     shortName: "Merge PDF",
     icon: "files",
+    iconTone: "bg-[#EBF3FF] text-[#0066D6]",
     execution: "Client-Side",
     description: "Gabungkan beberapa file PDF menjadi satu dokumen berurutan tanpa mengunggah file ke server.",
     keywords: ["gabung", "merge", "satukan", "combine", "pdf"],
@@ -26,8 +27,9 @@ export const TOOL_REGISTRY = [
     name: "Split, Extract & Remove",
     shortName: "Split & Extract",
     icon: "scissors",
+    iconTone: "bg-[#EBF3FF] text-[#0066D6]",
     execution: "Client-Side",
-    description: "Ekstrak halaman tertentu, hapus halaman yang tidak diperlukan, atau pecah PDF per halaman menjadi arsip ZIP.",
+    description: "Ekstrak halaman tertentu, hapus halaman yang tidak diperlukan, atau pecah PDF ke dalam arsip ZIP.",
     keywords: ["split", "extract", "remove", "hapus", "pisah", "halaman", "pdf"],
     mount: mountSplitTool
   },
@@ -38,6 +40,7 @@ export const TOOL_REGISTRY = [
     name: "Organize & Rotate PDF",
     shortName: "Organize & Rotate",
     icon: "layout-grid",
+    iconTone: "bg-[#EBF3FF] text-[#0066D6]",
     execution: "Client-Side",
     description: "Atur ulang urutan halaman, putar sudut halaman, atau hapus halaman dengan pratinjau langsung.",
     keywords: ["organize", "rotate", "putar", "urut", "susun", "thumbnail", "pdf"],
@@ -50,8 +53,9 @@ export const TOOL_REGISTRY = [
     name: "Image ke PDF",
     shortName: "Image ke PDF",
     icon: "image-plus",
+    iconTone: "bg-[#EEF8F0] text-[#1E7E34]",
     execution: "Client-Side",
-    description: "Ubah gambar JPG, PNG, atau WebP menjadi satu file PDF. Mendukung drag-and-drop serta tempel gambar lewat Ctrl+V.",
+    description: "Ubah gambar JPG, PNG, atau WebP menjadi satu file PDF. Mendukung drag-and-drop dan paste Ctrl+V.",
     keywords: ["image", "gambar", "jpg", "png", "webp", "pdf", "konversi", "paste"],
     mount: mountImg2PdfTool
   },
@@ -62,15 +66,53 @@ export const TOOL_REGISTRY = [
     name: "PDF ke Image",
     shortName: "PDF ke Image",
     icon: "images",
+    iconTone: "bg-[#EEF8F0] text-[#1E7E34]",
     execution: "Client-Side",
-    description: "Render halaman PDF menjadi gambar JPG atau PNG dengan pilihan resolusi DPI dan unduh massal dalam ZIP.",
+    description: "Render halaman PDF menjadi gambar JPG atau PNG dengan pilihan DPI dan unduh massal dalam ZIP.",
     keywords: ["pdf", "image", "jpg", "png", "dpi", "zip", "render", "konversi"],
     mount: mountPdf2ImgTool
   }
 ];
 
-let activeToolId = null;
+const UPCOMING_TOOLS = [
+  {
+    code: "F-06",
+    phase: "Fase 2",
+    category: "PDF Menengah",
+    name: "Compress PDF",
+    icon: "minimize-2",
+    description: "Perkecil ukuran PDF dengan 3 preset kompresi (Ghostscript/pikepdf) dan perbandingan ukuran."
+  },
+  {
+    code: "F-07",
+    phase: "Fase 2",
+    category: "PDF Menengah",
+    name: "Protect & Unlock PDF",
+    icon: "lock",
+    description: "Tambahkan kata sandi pada dokumen PDF atau buka proteksi PDF dengan password yang sah."
+  },
+  {
+    code: "F-04/05",
+    phase: "Fase 2",
+    category: "PDF Dasar",
+    name: "Watermark, Page Numbers & Sign",
+    icon: "pen-tool",
+    description: "Sisipkan watermark teks/logo, nomor halaman, crop margin, dan tanda tangan PNG transparan."
+  },
+  {
+    code: "F-11..16",
+    phase: "Fase 3",
+    category: "Konversi & Image",
+    name: "PDF ke MD/Word/Excel & Image HD",
+    icon: "file-spreadsheet",
+    description: "Ekspor PDF ke Markdown, DOCX, XLSX, ekstrak gambar, resize/convert, serta AI Upscaler Image HD."
+  }
+];
+
+let activeRoute = "home";
 let activeCleanup = null;
+let selectedCategory = "Semua";
+let searchQuery = "";
 let pdfJsConfigured = false;
 let lastFocusedBeforeDrawer = null;
 
@@ -696,133 +738,213 @@ export function createDropzone(container, options) {
   };
 }
 
-function renderSidebarNav(filterText = "") {
-  const navGroups = document.getElementById("sidebar-nav-groups");
-  const emptyBox = document.getElementById("sidebar-search-empty");
-  if (!navGroups || !emptyBox) return;
+function renderNavigation() {
+  const topNav = document.getElementById("top-nav-links");
+  const mobileNav = document.getElementById("mobile-nav-links");
 
-  const query = filterText.trim().toLowerCase();
+  if (topNav) {
+    topNav.innerHTML = TOOL_REGISTRY.map((tool) => `
+      <a
+        href="#${tool.id}"
+        class="top-nav-link"
+        ${activeRoute === tool.id ? 'aria-current="page"' : ""}
+      >${escapeHtml(tool.shortName)}</a>
+    `).join("");
+  }
+
+  if (mobileNav) {
+    mobileNav.innerHTML = TOOL_REGISTRY.map((tool) => `
+      <a
+        href="#${tool.id}"
+        data-mobile-nav-item
+        ${activeRoute === tool.id ? 'aria-current="page"' : ""}
+        class="flex min-h-[44px] items-center gap-2.5 rounded-sm px-3 py-2 text-sm no-underline ${
+          activeRoute === tool.id
+            ? "bg-brand-tint font-semibold text-brand-dark"
+            : "font-medium text-ink hover:bg-subtle"
+        }"
+      >
+        <i data-lucide="${tool.icon}" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
+        <span>${escapeHtml(tool.name)}</span>
+      </a>
+    `).join("");
+
+    mobileNav.querySelectorAll("[data-mobile-nav-item]").forEach((link) => {
+      link.addEventListener("click", closeMobileDrawer);
+    });
+    refreshIcons(mobileNav);
+  }
+}
+
+function renderHomeCategories() {
+  const tabsEl = document.getElementById("home-category-tabs");
+  if (!tabsEl) return;
+
+  const categories = ["Semua", ...new Set(TOOL_REGISTRY.map((tool) => tool.category))];
+  tabsEl.innerHTML = categories
+    .map((category) => `
+      <button
+        type="button"
+        data-category="${escapeHtml(category)}"
+        aria-pressed="${String(selectedCategory === category)}"
+        class="filter-tab"
+      >${escapeHtml(category)}</button>
+    `)
+    .join("");
+
+  tabsEl.querySelectorAll("[data-category]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      selectedCategory = btn.getAttribute("data-category");
+      renderHomeCategories();
+      renderHomeGrid();
+    });
+  });
+}
+
+function renderHomeGrid() {
+  const gridEl = document.getElementById("home-tools-grid");
+  const emptyEl = document.getElementById("home-search-empty");
+  const upcomingSection = document.getElementById("home-upcoming-section");
+  const upcomingGrid = document.getElementById("home-upcoming-grid");
+  if (!gridEl || !emptyEl) return;
+
+  const query = searchQuery.trim().toLowerCase();
   const filtered = TOOL_REGISTRY.filter((tool) => {
+    const matchesCategory = selectedCategory === "Semua" || tool.category === selectedCategory;
+    if (!matchesCategory) return false;
     if (!query) return true;
     const haystack = [tool.name, tool.category, tool.description, ...tool.keywords].join(" ").toLowerCase();
     return haystack.includes(query);
   });
 
   if (filtered.length === 0) {
-    navGroups.innerHTML = "";
-    emptyBox.classList.remove("hidden");
-    return;
+    gridEl.innerHTML = "";
+    emptyEl.classList.remove("hidden");
+  } else {
+    emptyEl.classList.add("hidden");
+    gridEl.innerHTML = filtered
+      .map((tool) => `
+        <a href="#${tool.id}" class="tool-hub-card">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex h-10 w-10 items-center justify-center rounded-sm ${tool.iconTone}">
+                <i data-lucide="${tool.icon}" class="h-5 w-5" aria-hidden="true"></i>
+              </div>
+              <span class="font-mono-tech text-[11px] font-medium text-muted">${escapeHtml(tool.code)}</span>
+            </div>
+            <h2 class="mt-4 text-base font-semibold text-ink">${escapeHtml(tool.name)}</h2>
+            <p class="mt-1.5 text-sm leading-relaxed text-muted">${escapeHtml(tool.description)}</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between border-t border-[#DEE2E6] pt-3 text-xs">
+            <span class="text-muted">${escapeHtml(tool.category)}</span>
+            <span class="font-mono-tech font-medium text-brand-fill">${escapeHtml(tool.execution)}</span>
+          </div>
+        </a>
+      `)
+      .join("");
+    refreshIcons(gridEl);
   }
 
-  emptyBox.classList.add("hidden");
-
-  const categories = [...new Set(filtered.map((tool) => tool.category))];
-  navGroups.innerHTML = categories
-    .map((category) => {
-      const items = filtered
-        .filter((tool) => tool.category === category)
-        .map((tool) => {
-          const isCurrent = tool.id === activeToolId;
-          return `
-            <li>
-              <button
-                type="button"
-                data-tool-id="${tool.id}"
-                class="nav-item"
-                ${isCurrent ? 'aria-current="page"' : ""}
-                title="${escapeHtml(tool.name)}"
-                aria-label="${escapeHtml(tool.name)}"
-              >
-                <i data-lucide="${tool.icon}" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
-                <span class="sidebar-label truncate">${escapeHtml(tool.shortName)}</span>
-              </button>
-            </li>
-          `;
-        })
-        .join("");
-
-      return `
-        <div>
-          <p class="sidebar-expanded-only mb-1.5 px-3 text-xs font-medium text-muted-neutral">${escapeHtml(category)}</p>
-          <ul class="space-y-1">${items}</ul>
+  if (upcomingSection && upcomingGrid) {
+    const showUpcoming = selectedCategory === "Semua" && !query;
+    upcomingSection.classList.toggle("hidden", !showUpcoming);
+    if (showUpcoming && upcomingGrid.children.length === 0) {
+      upcomingGrid.innerHTML = UPCOMING_TOOLS.map((item) => `
+        <div class="tool-hub-card-upcoming" aria-disabled="true">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex h-10 w-10 items-center justify-center rounded-sm border border-[#DEE2E6] bg-surface text-muted-neutral">
+                <i data-lucide="${item.icon}" class="h-5 w-5" aria-hidden="true"></i>
+              </div>
+              <span class="font-mono-tech rounded-sm border border-[#DEE2E6] bg-surface px-2 py-0.5 text-[11px] font-medium text-muted-neutral">${escapeHtml(item.phase)}</span>
+            </div>
+            <h3 class="mt-4 text-base font-semibold text-ink">${escapeHtml(item.name)}</h3>
+            <p class="mt-1.5 text-sm leading-relaxed text-muted-neutral">${escapeHtml(item.description)}</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between border-t border-[#DEE2E6] pt-3 text-xs">
+            <span>${escapeHtml(item.category)}</span>
+            <span class="font-mono-tech">${escapeHtml(item.code)}</span>
+          </div>
         </div>
-      `;
-    })
-    .join("");
-
-  navGroups.querySelectorAll("[data-tool-id]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      selectTool(btn.getAttribute("data-tool-id"), true);
-      closeMobileDrawer();
-    });
-  });
-
-  refreshIcons(navGroups);
+      `).join("");
+      refreshIcons(upcomingGrid);
+    }
+  }
 }
 
-function selectTool(toolId, updateHash = false) {
-  const tool = TOOL_REGISTRY.find((entry) => entry.id === toolId) || TOOL_REGISTRY[0];
-  if (!tool) return;
+function navigateTo(route) {
+  const normalized = (route || "home").replace(/^#/, "") || "home";
+  const tool = TOOL_REGISTRY.find((entry) => entry.id === normalized);
 
   if (typeof activeCleanup === "function") {
     activeCleanup();
     activeCleanup = null;
   }
 
-  activeToolId = tool.id;
+  const homeView = document.getElementById("home-view");
+  const workspaceView = document.getElementById("workspace-view");
+  const mountEl = document.getElementById("tool-mount");
 
-  if (updateHash && window.location.hash !== `#${tool.id}`) {
-    window.history.replaceState(null, "", `#${tool.id}`);
+  if (!tool) {
+    activeRoute = "home";
+    document.title = "Folioz | Local PDF & Image Toolbox";
+    homeView?.classList.remove("hidden");
+    workspaceView?.classList.add("hidden");
+    if (mountEl) mountEl.innerHTML = "";
+    renderNavigation();
+    renderHomeCategories();
+    renderHomeGrid();
+    window.scrollTo({ top: 0 });
+    return;
   }
 
+  activeRoute = tool.id;
   document.title = `${tool.name} | Folioz`;
+  homeView?.classList.add("hidden");
+  workspaceView?.classList.remove("hidden");
 
   const categoryEl = document.getElementById("tool-category-label");
   const titleEl = document.getElementById("tool-title");
   const descEl = document.getElementById("tool-description");
-  const mobileToolEl = document.getElementById("mobile-active-tool");
-  const mountEl = document.getElementById("tool-mount");
+  const badgeEl = document.getElementById("tool-execution-badge");
 
   if (categoryEl) categoryEl.textContent = `${tool.category} (${tool.code})`;
   if (titleEl) titleEl.textContent = tool.name;
   if (descEl) descEl.textContent = tool.description;
-  if (mobileToolEl) mobileToolEl.textContent = tool.shortName;
+  if (badgeEl) badgeEl.textContent = tool.execution;
 
-  const searchInput = document.getElementById("tool-search");
-  renderSidebarNav(searchInput ? searchInput.value : "");
+  renderNavigation();
 
   if (mountEl) {
     mountEl.innerHTML = "";
-    mountEl.classList.remove("view-fade");
-    void mountEl.offsetWidth;
-    mountEl.classList.add("view-fade");
     activeCleanup = tool.mount(mountEl) || null;
     refreshIcons(mountEl);
   }
+  window.scrollTo({ top: 0 });
 }
 
 function openMobileDrawer() {
-  const sidebar = document.getElementById("sidebar");
-  const backdrop = document.getElementById("sidebar-backdrop");
+  const drawer = document.getElementById("mobile-nav-drawer");
+  const backdrop = document.getElementById("mobile-nav-backdrop");
   const openBtn = document.getElementById("mobile-menu-open");
   const closeBtn = document.getElementById("mobile-menu-close");
-  if (!sidebar || !backdrop || !openBtn) return;
+  if (!drawer || !backdrop || !openBtn) return;
 
   lastFocusedBeforeDrawer = document.activeElement;
-  sidebar.classList.remove("-translate-x-full");
+  drawer.classList.remove("translate-x-full");
   backdrop.classList.remove("hidden");
   openBtn.setAttribute("aria-expanded", "true");
   closeBtn?.focus();
 }
 
 function closeMobileDrawer() {
-  const sidebar = document.getElementById("sidebar");
-  const backdrop = document.getElementById("sidebar-backdrop");
+  const drawer = document.getElementById("mobile-nav-drawer");
+  const backdrop = document.getElementById("mobile-nav-backdrop");
   const openBtn = document.getElementById("mobile-menu-open");
-  if (!sidebar || !backdrop || !openBtn) return;
+  if (!drawer || !backdrop || !openBtn) return;
 
   const wasOpen = openBtn.getAttribute("aria-expanded") === "true";
-  sidebar.classList.add("-translate-x-full");
+  drawer.classList.add("translate-x-full");
   backdrop.classList.add("hidden");
   openBtn.setAttribute("aria-expanded", "false");
 
@@ -835,6 +957,7 @@ function closeMobileDrawer() {
 async function checkServerHealth() {
   const dot = document.getElementById("server-status-dot");
   const text = document.getElementById("server-status-text");
+  const mobileText = document.getElementById("mobile-server-status");
   if (!dot || !text) return;
 
   try {
@@ -843,27 +966,31 @@ async function checkServerHealth() {
     const payload = await response.json();
     if (payload.status === "ok") {
       dot.className = "inline-block h-2 w-2 rounded-full bg-[#28A745]";
-      text.textContent = "Server lokal aktif (127.0.0.1)";
+      text.textContent = "127.0.0.1 aktif";
+      if (mobileText) mobileText.textContent = "Server lokal aktif (127.0.0.1).";
       return;
     }
     throw new Error("Unexpected status");
   } catch {
     dot.className = "inline-block h-2 w-2 rounded-full bg-[#FFC107]";
-    text.textContent = "Mode browser (backend tidak merespons)";
+    text.textContent = "Mode browser";
+    if (mobileText) mobileText.textContent = "Mode browser (backend tidak merespons).";
   }
 }
 
 function bindShellControls() {
   const openBtn = document.getElementById("mobile-menu-open");
   const closeBtn = document.getElementById("mobile-menu-close");
-  const backdrop = document.getElementById("sidebar-backdrop");
-  const desktopToggle = document.getElementById("desktop-sidebar-toggle");
-  const searchInput = document.getElementById("tool-search");
-  const searchReset = document.getElementById("sidebar-search-reset");
+  const backdrop = document.getElementById("mobile-nav-backdrop");
+  const searchInput = document.getElementById("home-tool-search");
+  const searchReset = document.getElementById("home-search-reset");
 
   openBtn?.addEventListener("click", openMobileDrawer);
   closeBtn?.addEventListener("click", closeMobileDrawer);
   backdrop?.addEventListener("click", closeMobileDrawer);
+  document.querySelectorAll("#mobile-nav-drawer [data-mobile-nav-item]").forEach((el) => {
+    el.addEventListener("click", closeMobileDrawer);
+  });
 
   window.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
@@ -871,39 +998,30 @@ function bindShellControls() {
     }
   });
 
-  desktopToggle?.addEventListener("click", () => {
-    const collapsed = document.body.classList.toggle("sidebar-collapsed");
-    desktopToggle.setAttribute("aria-expanded", String(!collapsed));
-    desktopToggle.setAttribute("aria-label", collapsed ? "Lebarkan sidebar" : "Ciutkan sidebar");
-    desktopToggle.setAttribute("title", collapsed ? "Lebarkan sidebar" : "Ciutkan sidebar");
-    desktopToggle.innerHTML = `<i data-lucide="${collapsed ? "panel-left-open" : "panel-left-close"}" class="h-4 w-4" aria-hidden="true"></i>`;
-    refreshIcons(desktopToggle);
-  });
-
   searchInput?.addEventListener("input", () => {
-    renderSidebarNav(searchInput.value);
+    searchQuery = searchInput.value;
+    renderHomeGrid();
   });
 
   searchReset?.addEventListener("click", () => {
+    selectedCategory = "Semua";
+    searchQuery = "";
     if (searchInput) {
       searchInput.value = "";
       searchInput.focus();
     }
-    renderSidebarNav("");
+    renderHomeCategories();
+    renderHomeGrid();
   });
 
   window.addEventListener("hashchange", () => {
-    const nextId = window.location.hash.replace(/^#/, "");
-    if (nextId && nextId !== activeToolId) {
-      selectTool(nextId, false);
-    }
+    navigateTo(window.location.hash);
   });
 }
 
 document.addEventListener("DOMContentLoaded", () => {
   bindShellControls();
   refreshIcons(document);
-  const initialHash = window.location.hash.replace(/^#/, "");
-  selectTool(initialHash || TOOL_REGISTRY[0].id, false);
+  navigateTo(window.location.hash || "#home");
   checkServerHealth();
 });
