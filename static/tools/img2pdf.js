@@ -1,13 +1,14 @@
 import {
   bindDragReorder,
   bindOrderItemControls,
-  canvasToBlob,
   createDropzone,
   downloadBlob,
+  embedAnyImageToPdf,
   ensurePdfLib,
   escapeHtml,
   formatBytes,
   isImageFile,
+  loadImageElement,
   moveArrayItem,
   refreshIcons,
   renderOrderItemControls,
@@ -23,26 +24,6 @@ const PAGE_SIZES = {
   a4: { width: 595.28, height: 841.89 },
   letter: { width: 612, height: 792 }
 };
-
-function loadImageDimensions(url) {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => resolve({ width: img.naturalWidth, height: img.naturalHeight, img });
-    img.onerror = () => reject(new Error("Gambar tidak dapat didekode oleh browser."));
-    img.src = url;
-  });
-}
-
-async function convertImageToPngBytes(url) {
-  const { width, height, img } = await loadImageDimensions(url);
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext("2d");
-  ctx.drawImage(img, 0, 0);
-  const blob = await canvasToBlob(canvas, "image/png");
-  return new Uint8Array(await blob.arrayBuffer());
-}
 
 export function mountImg2PdfTool(container) {
   let images = [];
@@ -156,7 +137,7 @@ export function mountImg2PdfTool(container) {
     for (const file of fileList) {
       const objectUrl = URL.createObjectURL(file);
       try {
-        const dims = await loadImageDimensions(objectUrl);
+        const dims = await loadImageElement(objectUrl);
         images.push({
           file,
           name: file.name || `clipboard-${images.length + 1}.png`,
@@ -247,30 +228,6 @@ export function mountImg2PdfTool(container) {
     refreshIcons(listEl);
   }
 
-  async function embedOneImage(pdfDoc, item) {
-    const rawBytes = new Uint8Array(await item.file.arrayBuffer());
-    const type = item.file.type;
-
-    if (type === "image/jpeg" || /\.jpe?g$/i.test(item.name)) {
-      try {
-        return await pdfDoc.embedJpg(rawBytes);
-      } catch {
-        return pdfDoc.embedPng(await convertImageToPngBytes(item.objectUrl));
-      }
-    }
-
-    if (type === "image/png" || /\.png$/i.test(item.name)) {
-      try {
-        return await pdfDoc.embedPng(rawBytes);
-      } catch {
-        return pdfDoc.embedPng(await convertImageToPngBytes(item.objectUrl));
-      }
-    }
-
-    // pdf-lib natively supports JPG and PNG, so WebP is rasterized to PNG via Canvas.
-    return pdfDoc.embedPng(await convertImageToPngBytes(item.objectUrl));
-  }
-
   async function runConvert() {
     if (isProcessing || images.length === 0) return;
     isProcessing = true;
@@ -293,7 +250,7 @@ export function mountImg2PdfTool(container) {
           percent: Math.round(((i + 0.5) / images.length) * 90)
         });
 
-        const embedded = await embedOneImage(pdfDoc, item);
+        const embedded = await embedAnyImageToPdf(pdfDoc, item.file, item.objectUrl, item.name);
 
         if (sizeMode === "fit") {
           const page = pdfDoc.addPage([embedded.width, embedded.height]);
@@ -334,7 +291,7 @@ export function mountImg2PdfTool(container) {
         metaItems: [
           { label: "Total Halaman", value: `${images.length} hal` },
           { label: "Ukuran Halaman", value: sizeMode.toUpperCase() },
-          { label: "Ukuran Output", value: formatBytes(blob.size) }
+          { label: "Ukuran Hasil", value: formatBytes(blob.size) }
         ],
         downloadLabel: "Unduh PDF Hasil",
         onDownload: () => downloadBlob(blob, filename),
@@ -342,7 +299,7 @@ export function mountImg2PdfTool(container) {
       });
 
       downloadBlob(blob, filename);
-      showToast("Konversi Image ke PDF selesai.", "success");
+      showToast("Konversi Image to PDF selesai.", "success");
     } catch (err) {
       renderProgressPanel(progressEl, null);
       renderStatusBanner(errorEl, {

@@ -3,6 +3,11 @@ import { mountExtractTool, mountRemoveTool, mountSplitTool } from "/static/tools
 import { mountOrganizeTool, mountRotateTool } from "/static/tools/organize.js";
 import { mountImg2PdfTool } from "/static/tools/img2pdf.js";
 import { mountPdf2ImgTool } from "/static/tools/pdf2img.js";
+import { mountCompressTool, mountProtectTool, mountUnlockTool } from "/static/tools/pdf-backend.js";
+import { mountWatermarkTool } from "/static/tools/watermark.js";
+import { mountPageNumbersTool } from "/static/tools/page-numbers.js";
+import { mountCropTool } from "/static/tools/crop.js";
+import { mountSignTool } from "/static/tools/sign.js";
 
 const PDFJS_WORKER_SRC = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
 
@@ -74,6 +79,83 @@ export const TOOL_REGISTRY = [
     mount: mountRotateTool
   },
   {
+    id: "compress",
+    category: "Optimasi & Keamanan",
+    name: "Compress PDF",
+    icon: "minimize-2",
+    iconTone: "bg-[#FFF8E1] text-[#856404]",
+    featuredInNav: true,
+    description: "Perkecil ukuran file PDF dengan tiga pilihan tingkat kompresi dan perbandingan ukuran.",
+    keywords: ["compress", "kompres", "kecilkan", "ukuran", "hemat", "pdf"],
+    mount: mountCompressTool
+  },
+  {
+    id: "protect",
+    category: "Optimasi & Keamanan",
+    name: "Protect PDF",
+    icon: "lock",
+    iconTone: "bg-[#FFF8E1] text-[#856404]",
+    featuredInNav: false,
+    description: "Kunci dokumen PDF dengan kata sandi agar tidak dibuka sembarang orang.",
+    keywords: ["protect", "kunci", "password", "sandi", "enkripsi", "pdf"],
+    mount: mountProtectTool
+  },
+  {
+    id: "unlock",
+    category: "Optimasi & Keamanan",
+    name: "Unlock PDF",
+    icon: "unlock",
+    iconTone: "bg-[#FFF8E1] text-[#856404]",
+    featuredInNav: false,
+    description: "Hapus proteksi kata sandi dari dokumen PDF milik Anda agar mudah dibuka kembali.",
+    keywords: ["unlock", "buka", "password", "sandi", "dekripsi", "pdf"],
+    mount: mountUnlockTool
+  },
+  {
+    id: "watermark",
+    category: "Edit PDF",
+    name: "Watermark PDF",
+    icon: "stamp",
+    iconTone: "bg-[#F1F3F5] text-[#212529]",
+    featuredInNav: false,
+    description: "Tambahkan tanda air berupa teks atau logo pada halaman dokumen PDF.",
+    keywords: ["watermark", "tanda air", "logo", "teks", "stempel", "pdf"],
+    mount: mountWatermarkTool
+  },
+  {
+    id: "page-numbers",
+    category: "Edit PDF",
+    name: "Page Numbers",
+    icon: "hash",
+    iconTone: "bg-[#F1F3F5] text-[#212529]",
+    featuredInNav: false,
+    description: "Tambahkan nomor halaman secara otomatis dengan pilihan posisi dan format.",
+    keywords: ["page numbers", "nomor halaman", "halaman", "penomoran", "pdf"],
+    mount: mountPageNumbersTool
+  },
+  {
+    id: "crop",
+    category: "Edit PDF",
+    name: "Crop PDF",
+    icon: "crop",
+    iconTone: "bg-[#F1F3F5] text-[#212529]",
+    featuredInNav: false,
+    description: "Potong margin berlebih pada halaman PDF dengan pratinjau garis potong langsung.",
+    keywords: ["crop", "potong", "margin", "tepi", "pdf"],
+    mount: mountCropTool
+  },
+  {
+    id: "sign",
+    category: "Edit PDF",
+    name: "Sign PDF",
+    icon: "pen-tool",
+    iconTone: "bg-[#F1F3F5] text-[#212529]",
+    featuredInNav: false,
+    description: "Bubuhkan tanda tangan PNG transparan atau gambar langsung ke halaman dokumen PDF.",
+    keywords: ["sign", "tanda tangan", "ttd", "paraf", "pdf"],
+    mount: mountSignTool
+  },
+  {
     id: "img2pdf",
     category: "Konversi",
     name: "Image to PDF",
@@ -98,55 +180,6 @@ export const TOOL_REGISTRY = [
 ];
 
 const UPCOMING_TOOLS = [
-  {
-    category: "Optimasi PDF",
-    name: "Compress PDF",
-    icon: "minimize-2",
-    description: "Perkecil ukuran file PDF dengan pilihan tingkat kompresi tanpa mengurangi keterbacaan.",
-    keywords: ["compress", "kompres", "kecilkan", "ukuran", "pdf"]
-  },
-  {
-    category: "Keamanan PDF",
-    name: "Protect PDF",
-    icon: "lock",
-    description: "Kunci file PDF dengan kata sandi agar dokumen penting tidak dibuka sembarang orang.",
-    keywords: ["protect", "kunci", "password", "sandi", "pdf"]
-  },
-  {
-    category: "Keamanan PDF",
-    name: "Unlock PDF",
-    icon: "unlock",
-    description: "Hapus kata sandi dari dokumen PDF milik Anda agar lebih mudah dibuka kembali.",
-    keywords: ["unlock", "buka", "password", "sandi", "pdf"]
-  },
-  {
-    category: "Edit PDF",
-    name: "Watermark PDF",
-    icon: "stamp",
-    description: "Tambahkan tanda air berupa teks atau logo pada halaman dokumen PDF.",
-    keywords: ["watermark", "tanda air", "logo", "teks", "pdf"]
-  },
-  {
-    category: "Edit PDF",
-    name: "Page Numbers",
-    icon: "hash",
-    description: "Tambahkan nomor halaman secara otomatis dengan posisi dan format yang rapi.",
-    keywords: ["page numbers", "nomor halaman", "halaman", "pdf"]
-  },
-  {
-    category: "Edit PDF",
-    name: "Crop PDF",
-    icon: "crop",
-    description: "Potong tepi atau margin berlebih pada halaman PDF sesuai area yang dibutuhkan.",
-    keywords: ["crop", "potong", "margin", "pdf"]
-  },
-  {
-    category: "Edit PDF",
-    name: "Sign PDF",
-    icon: "pen-tool",
-    description: "Tempelkan gambar tanda tangan transparan langsung ke halaman dokumen PDF.",
-    keywords: ["sign", "tanda tangan", "ttd", "pdf"]
-  },
   {
     category: "Edit PDF",
     name: "Compare PDF",
@@ -347,6 +380,112 @@ export function revokeObjectUrls(urls) {
   for (const url of urls || []) {
     if (url) URL.revokeObjectURL(url);
   }
+}
+
+export function loadImageElement(url) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve({ width: img.naturalWidth, height: img.naturalHeight, img });
+    img.onerror = () => reject(new Error("Gambar tidak dapat dibaca oleh browser."));
+    img.src = url;
+  });
+}
+
+export async function embedAnyImageToPdf(pdfDoc, fileOrBlob, objectUrl, filenameHint = "") {
+  const rawBytes = new Uint8Array(await fileOrBlob.arrayBuffer());
+  const mime = fileOrBlob.type || "";
+
+  async function rasterizeToPng() {
+    const { width, height, img } = await loadImageElement(objectUrl);
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(img, 0, 0);
+    const pngBlob = await canvasToBlob(canvas, "image/png");
+    return pdfDoc.embedPng(new Uint8Array(await pngBlob.arrayBuffer()));
+  }
+
+  if (mime === "image/jpeg" || /\.jpe?g$/i.test(filenameHint)) {
+    try {
+      return await pdfDoc.embedJpg(rawBytes);
+    } catch {
+      return rasterizeToPng();
+    }
+  }
+
+  if (mime === "image/png" || /\.png$/i.test(filenameHint)) {
+    try {
+      return await pdfDoc.embedPng(rawBytes);
+    } catch {
+      return rasterizeToPng();
+    }
+  }
+
+  // pdf-lib natively supports JPG and PNG, so WebP is rasterized to PNG via Canvas.
+  return rasterizeToPng();
+}
+
+export async function renderPdfPagePreview(bytes, pageNum = 1, targetWidth = 520) {
+  const pdfjsLib = ensurePdfJs();
+  let pdfDoc = null;
+  try {
+    pdfDoc = await pdfjsLib.getDocument({ data: bytes.slice() }).promise;
+    const safePage = Math.max(1, Math.min(pageNum, pdfDoc.numPages));
+    const page = await pdfDoc.getPage(safePage);
+    const baseViewport = page.getViewport({ scale: 1 });
+    const scale = Math.min(2, targetWidth / baseViewport.width);
+    const viewport = page.getViewport({ scale });
+
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.floor(viewport.width));
+    canvas.height = Math.max(1, Math.floor(viewport.height));
+    const ctx = canvas.getContext("2d", { alpha: false });
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    await page.render({ canvasContext: ctx, viewport }).promise;
+    const blob = await canvasToBlob(canvas, "image/jpeg", 0.86);
+
+    return {
+      url: URL.createObjectURL(blob),
+      width: Math.max(1, Math.floor(viewport.width)),
+      height: Math.max(1, Math.floor(viewport.height)),
+      pageWidthPt: baseViewport.width,
+      pageHeightPt: baseViewport.height,
+      pageCount: pdfDoc.numPages,
+      pageNum: safePage
+    };
+  } finally {
+    if (pdfDoc) await pdfDoc.destroy();
+  }
+}
+
+export async function postFormForFile(url, formData, fallbackFilename = "folioz-output.pdf") {
+  let response;
+  try {
+    response = await fetch(url, { method: "POST", body: formData });
+  } catch {
+    throw new Error("Server lokal tidak dapat dihubungi. Pastikan server Folioz sedang berjalan.");
+  }
+
+  if (!response.ok) {
+    let detail = "Terjadi kesalahan saat memproses file di server.";
+    try {
+      const payload = await response.json();
+      if (payload?.detail) detail = String(payload.detail);
+    } catch {
+      // Keep generic fallback message if response body is not JSON.
+    }
+    throw new Error(detail);
+  }
+
+  const blob = await response.blob();
+  const disposition = response.headers.get("content-disposition") || "";
+  const match = disposition.match(/filename\*?=(?:UTF-8''|"?)([^";]+)/i);
+  const filename = match ? decodeURIComponent(match[1].replace(/"$/g, "")) : fallbackFilename;
+
+  return { blob, filename, headers: response.headers };
 }
 
 export function parsePageRanges(input, maxPages) {
