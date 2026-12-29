@@ -1,11 +1,15 @@
 import os
 from pathlib import Path
+import re
 import shutil
 import tempfile
 import uuid
 
+from fastapi import HTTPException, UploadFile
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 TMP_DIR = BASE_DIR / "tmp"
+CHUNK_SIZE = 1024 * 1024
 
 
 def ensure_tmp_dir() -> Path:
@@ -25,6 +29,44 @@ def create_temp_file(suffix: str = "", prefix: str = "folioz_") -> Path:
     fd, raw_path = tempfile.mkstemp(prefix=prefix, suffix=suffix, dir=TMP_DIR)
     os.close(fd)
     return Path(raw_path)
+
+
+def sanitize_stem(filename: str | None, fallback: str = "dokumen") -> str:
+    raw = Path(filename or "").stem
+    cleaned = re.sub(r"[^a-zA-Z0-9._-]+", "-", raw).strip("-.")
+    return cleaned[:100] or fallback
+
+
+async def save_upload_pdf(upload: UploadFile, job_dir: Path, target_name: str = "input.pdf") -> tuple[Path, str, int]:
+    """Validate and stream an uploaded PDF into an isolated job directory inside tmp/."""
+    filename = upload.filename or ""
+    content_type = (upload.content_type or "").lower()
+    if not filename.lower().endswith(".pdf") and content_type not in {"application/pdf", "application/x-pdf"}:
+        raise HTTPException(status_code=400, detail="File harus berformat PDF (.pdf).")
+
+    dest = job_dir / target_name
+    total_bytes = 0
+    header = b""
+
+    with dest.open("wb") as out:
+        while True:
+            chunk = await upload.read(CHUNK_SIZE)
+            if not chunk:
+                break
+            if not header:
+                header = chunk[:8]
+            total_bytes += len(chunk)
+            out.write(chunk)
+
+    await upload.close()
+
+    if total_bytes == 0:
+        raise HTTPException(status_code=400, detail="File PDF kosong.")
+
+    if not header.lstrip().startswith(b"%PDF-"):
+        raise HTTPException(status_code=400, detail="Isi file bukan dokumen PDF yang valid.")
+
+    return dest, sanitize_stem(filename), total_bytes
 
 
 def cleanup_paths(*paths: Path | str) -> None:
