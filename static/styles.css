@@ -199,37 +199,27 @@ select:disabled,
 
 /* Top navigation links */
 .top-nav-link {
-  position: relative;
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  padding: 0 10px;
+  padding: 0 12px;
   font-size: 0.875rem;
   font-weight: 500;
-  color: var(--color-on-surface);
+  color: var(--color-muted-on-neutral);
   text-decoration: none;
   border-radius: var(--radius-sm);
   transition: color 200ms ease-out, background-color 200ms ease-out;
 }
 
 .top-nav-link:hover {
-  color: var(--color-primary-fill);
+  color: var(--color-on-surface);
   background-color: var(--color-neutral);
 }
 
 .top-nav-link[aria-current="page"] {
-  color: var(--color-primary-hover);
+  background-color: #f1f3f5;
+  color: var(--color-on-surface);
   font-weight: 600;
-}
-
-.top-nav-link[aria-current="page"]::after {
-  content: "";
-  position: absolute;
-  left: 10px;
-  right: 10px;
-  bottom: 0;
-  height: 2px;
-  background-color: var(--color-primary);
 }
 
 /* Category filter buttons */

@@ -859,8 +859,8 @@ function renderNavigation() {
         ${activeRoute === tool.id ? 'aria-current="page"' : ""}
         class="flex min-h-[44px] items-center gap-2.5 rounded-sm px-3 py-2 text-sm no-underline ${
           activeRoute === tool.id
-            ? "bg-brand-tint font-semibold text-brand-dark"
-            : "font-medium text-ink hover:bg-subtle"
+            ? "bg-[#F1F3F5] font-semibold text-ink"
+            : "font-medium text-muted-neutral hover:bg-subtle hover:text-ink"
         }"
       >
         <i data-lucide="${tool.icon}" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
