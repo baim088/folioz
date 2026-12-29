@@ -530,7 +530,7 @@ select:disabled,
   transition: opacity 160ms ease-out;
 }
 
-#workspace-view[data-has-files="true"]::before,
+#workspace-view[data-has-files="true"]:not([data-has-result="true"])::before,
 #main-content.is-dragover .canvas-waves::before {
   opacity: 0;
 }
