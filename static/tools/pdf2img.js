@@ -81,7 +81,8 @@ export function mountPdf2ImgTool(container) {
               <p data-p2i-range-error class="field-error hidden"></p>
             </div>
 
-            <div class="border-t border-[#DEE2E6] pt-4">
+            <div class="space-y-3 border-t border-[#DEE2E6] pt-4">
+              <p data-p2i-estimate class="font-mono-tech text-xs text-muted"></p>
               <button type="button" data-p2i-run class="btn-primary w-full">
                 <i data-lucide="images" class="h-4 w-4" aria-hidden="true"></i>
                 <span>Konversi ke Gambar</span>
@@ -104,6 +105,7 @@ export function mountPdf2ImgTool(container) {
   const qualityValEl = container.querySelector("[data-p2i-quality-val]");
   const rangeInput = container.querySelector("#p2i-range");
   const rangeErrorEl = container.querySelector("[data-p2i-range-error]");
+  const estimateEl = container.querySelector("[data-p2i-estimate]");
   const runBtn = container.querySelector("[data-p2i-run]");
   const progressEl = container.querySelector("[data-p2i-progress]");
   const resultEl = container.querySelector("[data-p2i-result]");
@@ -147,6 +149,7 @@ export function mountPdf2ImgTool(container) {
         source: activeFile.bytes,
         filename: activeFile.name,
         meta: `${pageCount} halaman | ${formatBytes(activeFile.size)}`,
+        onPageRendered: updateEstimateAndOverlay,
         onReplace: resetAll
       });
 
@@ -182,6 +185,37 @@ export function mountPdf2ImgTool(container) {
     return parsePageRanges(raw, activeFile.pageCount);
   }
 
+  function updateEstimateAndOverlay(stageState) {
+    const state = stageState || previewStage?.getState();
+    if (!state || !activeFile) return;
+
+    const dpi = Number(dpiSelect.value);
+    const scale = dpi / 72;
+    const outW = Math.max(1, Math.floor(state.pageWidthPt * scale));
+    const outH = Math.max(1, Math.floor(state.pageHeightPt * scale));
+    const fmt = formatSelect.value.toUpperCase();
+    const fmtDetail = fmt === "JPG" ? `JPG ${qualityInput.value}%` : "PNG";
+    if (estimateEl) {
+      estimateEl.textContent = `Estimasi hal ${state.pageNum}: ${outW} x ${outH} px (${fmtDetail})`;
+    }
+
+    if (!state.overlayEl) return;
+    const raw = rangeInput.value.trim();
+    if (!raw) {
+      state.overlayEl.innerHTML = "";
+      return;
+    }
+    const parsed = parsePageRanges(raw, activeFile.pageCount);
+    if (parsed.error) {
+      state.overlayEl.innerHTML = "";
+      return;
+    }
+    const included = parsed.pages.includes(state.pageNum);
+    state.overlayEl.innerHTML = included
+      ? `<span class="font-mono-tech absolute right-2.5 top-2.5 rounded-sm border border-[#28A745] bg-[#EEF8F0]/95 px-2.5 py-1 text-xs font-medium text-[#1E7E34]">Akan dikonversi</span>`
+      : `<div class="h-full w-full bg-white/45"><span class="font-mono-tech absolute right-2.5 top-2.5 rounded-sm border border-[#DEE2E6] bg-surface/95 px-2.5 py-1 text-xs font-medium text-muted">Dilewati</span></div>`;
+  }
+
   function validateRangeInput() {
     const parsed = resolveTargetPages();
     if (parsed.error) {
@@ -189,11 +223,13 @@ export function mountPdf2ImgTool(container) {
       rangeErrorEl.textContent = parsed.error;
       rangeErrorEl.classList.remove("hidden");
       runBtn.disabled = true;
+      updateEstimateAndOverlay();
       return false;
     }
     rangeInput.removeAttribute("aria-invalid");
     rangeErrorEl.classList.add("hidden");
     runBtn.disabled = isProcessing;
+    updateEstimateAndOverlay();
     return true;
   }
 
@@ -395,10 +431,14 @@ export function mountPdf2ImgTool(container) {
 
   formatSelect.addEventListener("change", () => {
     qualityWrap.classList.toggle("hidden", formatSelect.value === "png");
+    updateEstimateAndOverlay();
   });
+
+  dpiSelect.addEventListener("change", () => updateEstimateAndOverlay());
 
   qualityInput.addEventListener("input", () => {
     qualityValEl.textContent = `${qualityInput.value}%`;
+    updateEstimateAndOverlay();
   });
 
   rangeInput.addEventListener("input", validateRangeInput);

@@ -4,6 +4,7 @@ import {
   downloadBlob,
   embedAnyImageToPdf,
   ensurePdfLib,
+  escapeHtml,
   formatBytes,
   isImageFile,
   isPdfFile,
@@ -22,6 +23,13 @@ const COLOR_MAP = {
   dark: [0.13, 0.15, 0.16],
   blue: [0, 0.4, 0.84],
   red: [0.86, 0.21, 0.27]
+};
+
+const COLOR_HEX = {
+  gray: "#6B757D",
+  dark: "#212529",
+  blue: "#0066D6",
+  red: "#DC3545"
 };
 
 export function mountWatermarkTool(container) {
@@ -208,6 +216,7 @@ export function mountWatermarkTool(container) {
         source: activeFile.bytes,
         filename: activeFile.name,
         meta: `${pageCount} halaman | ${formatBytes(activeFile.size)}`,
+        onPageRendered: updateWatermarkPreview,
         onReplace: resetAll
       });
 
@@ -229,6 +238,100 @@ export function mountWatermarkTool(container) {
     if (logoAsset?.objectUrl) URL.revokeObjectURL(logoAsset.objectUrl);
     logoAsset = null;
     logoPreviewWrap.classList.add("hidden");
+  }
+
+  function updateWatermarkPreview(stageState) {
+    const state = stageState || previewStage?.getState();
+    if (!state?.overlayEl || !activeFile) return;
+
+    const rawRange = rangeInput.value.trim();
+    if (rawRange) {
+      const parsed = parsePageRanges(rawRange, activeFile.pageCount);
+      if (!parsed.error && !parsed.pages.includes(state.pageNum)) {
+        state.overlayEl.innerHTML = `
+          <span class="font-mono-tech absolute right-2.5 top-2.5 rounded-sm border border-[#DEE2E6] bg-surface/95 px-2 py-0.5 text-[11px] font-medium text-muted">
+            Tidak diterapkan di halaman ini
+          </span>
+        `;
+        return;
+      }
+    }
+
+    const pxPerPt = state.displayWidth / state.pageWidthPt;
+    const opacity = Number(opacityInput.value) / 100;
+    const cssRotate = -Number(angleSelect.value);
+    const position = positionSelect.value;
+    const marginPx = Math.round(36 * pxPerPt);
+
+    const posStyles = {
+      center: "left:50%;top:50%;transform:translate(-50%,-50%)",
+      "top-left": `left:${marginPx}px;top:${marginPx}px;transform:`,
+      "top-right": `right:${marginPx}px;top:${marginPx}px;transform:`,
+      "bottom-left": `left:${marginPx}px;bottom:${marginPx}px;transform:`,
+      "bottom-right": `right:${marginPx}px;bottom:${marginPx}px;transform:`
+    };
+
+    if (wmType === "text") {
+      const textValue = textInput.value.trim();
+      if (!textValue) {
+        state.overlayEl.innerHTML = "";
+        return;
+      }
+      const fontSizePt = Math.max(12, Math.min(120, Number(fontSizeInput.value) || 44));
+      const fontPx = Math.max(8, fontSizePt * pxPerPt);
+      const color = COLOR_HEX[colorSelect.value] || COLOR_HEX.gray;
+
+      if (position === "tile") {
+        const cells = Array.from({ length: 9 })
+          .map(() => `
+            <div class="flex items-center justify-center overflow-hidden">
+              <span style="font-size:${fontPx.toFixed(1)}px;color:${color};opacity:${opacity};transform:rotate(${cssRotate}deg);font-weight:700;white-space:nowrap;line-height:1;">
+                ${escapeHtml(textValue)}
+              </span>
+            </div>
+          `)
+          .join("");
+        state.overlayEl.innerHTML = `<div class="grid h-full w-full grid-cols-3 grid-rows-3 p-2">${cells}</div>`;
+        return;
+      }
+
+      const basePos = posStyles[position] || posStyles.center;
+      const transform = basePos.endsWith("transform:")
+        ? `${basePos}rotate(${cssRotate}deg)`
+        : `${basePos} rotate(${cssRotate}deg)`;
+      state.overlayEl.innerHTML = `
+        <span style="position:absolute;${transform};font-size:${fontPx.toFixed(1)}px;color:${color};opacity:${opacity};font-weight:700;white-space:nowrap;line-height:1;">
+          ${escapeHtml(textValue)}
+        </span>
+      `;
+      return;
+    }
+
+    if (!logoAsset) {
+      state.overlayEl.innerHTML = "";
+      return;
+    }
+
+    const widthPct = Number(scaleInput.value);
+    if (position === "tile") {
+      const cells = Array.from({ length: 9 })
+        .map(() => `
+          <div class="flex items-center justify-center p-2">
+            <img src="${logoAsset.objectUrl}" alt="" style="width:${Math.min(85, widthPct * 2)}%;opacity:${opacity};transform:rotate(${cssRotate}deg);object-fit:contain;">
+          </div>
+        `)
+        .join("");
+      state.overlayEl.innerHTML = `<div class="grid h-full w-full grid-cols-3 grid-rows-3">${cells}</div>`;
+      return;
+    }
+
+    const basePos = posStyles[position] || posStyles.center;
+    const transform = basePos.endsWith("transform:")
+      ? `${basePos}rotate(${cssRotate}deg)`
+      : `${basePos} rotate(${cssRotate}deg)`;
+    state.overlayEl.innerHTML = `
+      <img src="${logoAsset.objectUrl}" alt="" style="position:absolute;${transform};width:${widthPct}%;opacity:${opacity};object-fit:contain;">
+    `;
   }
 
   function computePosition(position, pageW, pageH, itemW, itemH) {
@@ -416,6 +519,7 @@ export function mountWatermarkTool(container) {
       wmType = radio.value;
       textPanel.classList.toggle("hidden", wmType !== "text");
       imagePanel.classList.toggle("hidden", wmType !== "image");
+      updateWatermarkPreview();
     });
   });
 
@@ -433,14 +537,25 @@ export function mountWatermarkTool(container) {
     logoPreviewImg.src = objectUrl;
     logoPreviewName.textContent = file.name;
     logoPreviewWrap.classList.remove("hidden");
+    updateWatermarkPreview();
   });
 
   scaleInput.addEventListener("input", () => {
     scaleValEl.textContent = `${scaleInput.value}%`;
+    updateWatermarkPreview();
   });
 
   opacityInput.addEventListener("input", () => {
     opacityValEl.textContent = `${opacityInput.value}%`;
+    updateWatermarkPreview();
+  });
+
+  [textInput, fontSizeInput, rangeInput].forEach((el) => {
+    el.addEventListener("input", () => updateWatermarkPreview());
+  });
+
+  [colorSelect, positionSelect, angleSelect].forEach((el) => {
+    el.addEventListener("change", () => updateWatermarkPreview());
   });
 
   runBtn.addEventListener("click", applyWatermark);

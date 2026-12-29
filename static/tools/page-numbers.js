@@ -3,6 +3,7 @@ import {
   createPdfPreviewStage,
   downloadBlob,
   ensurePdfLib,
+  escapeHtml,
   formatBytes,
   isPdfFile,
   refreshIcons,
@@ -144,6 +145,7 @@ export function mountPageNumbersTool(container) {
         source: activeFile.bytes,
         filename: activeFile.name,
         meta: `${pageCount} halaman | ${formatBytes(activeFile.size)}`,
+        onPageRendered: updateNumberPreview,
         onReplace: resetAll
       });
 
@@ -159,6 +161,46 @@ export function mountPageNumbersTool(container) {
         dismissible: true
       });
     }
+  }
+
+  function updateNumberPreview(stageState) {
+    const state = stageState || previewStage?.getState();
+    if (!state?.overlayEl || !activeFile) return;
+
+    const skipFirst = skipFirstInput.checked;
+    if (skipFirst && state.pageNum === 1) {
+      state.overlayEl.innerHTML = `
+        <span class="font-mono-tech absolute right-2.5 top-2.5 rounded-sm border border-[#DEE2E6] bg-surface/95 px-2 py-0.5 text-[11px] font-medium text-muted">
+          Halaman sampul (tanpa nomor)
+        </span>
+      `;
+      return;
+    }
+
+    const pxPerPt = state.displayWidth / state.pageWidthPt;
+    const position = positionSelect.value;
+    const pattern = formatSelect.value;
+    const startNum = Math.max(1, Number.parseInt(startInput.value, 10) || 1);
+    const fontSize = Math.max(8, Math.min(24, Number.parseInt(sizeInput.value, 10) || 11));
+    const totalPages = activeFile.pageCount;
+    const numberedTotal = skipFirst ? Math.max(1, totalPages - 1) : totalPages;
+    const displayMax = startNum + numberedTotal - 1;
+    const currentNumber = startNum + (skipFirst ? state.pageNum - 2 : state.pageNum - 1);
+    const label = formatNumberLabel(pattern, currentNumber, displayMax);
+
+    const fontPx = Math.max(9, fontSize * pxPerPt);
+    const marginPx = Math.max(8, Math.round(24 * pxPerPt));
+
+    const vertical = position.startsWith("top") ? `top:${marginPx}px;` : `bottom:${marginPx}px;`;
+    let horizontal = "left:50%;transform:translateX(-50%);";
+    if (position.endsWith("left")) horizontal = `left:${marginPx}px;`;
+    if (position.endsWith("right")) horizontal = `right:${marginPx}px;`;
+
+    state.overlayEl.innerHTML = `
+      <span style="position:absolute;${vertical}${horizontal}font-size:${fontPx.toFixed(1)}px;color:#2E3338;line-height:1;white-space:nowrap;padding:2px 4px;border-radius:2px;background:rgba(255,255,255,0.75);">
+        ${escapeHtml(label)}
+      </span>
+    `;
   }
 
   async function runNumbering() {
@@ -257,6 +299,13 @@ export function mountPageNumbersTool(container) {
     renderProgressPanel(progressEl, null);
     renderResultPanel(resultEl, null);
   }
+
+  [positionSelect, formatSelect, skipFirstInput].forEach((el) => {
+    el.addEventListener("change", () => updateNumberPreview());
+  });
+  [startInput, sizeInput].forEach((el) => {
+    el.addEventListener("input", () => updateNumberPreview());
+  });
 
   runBtn.addEventListener("click", runNumbering);
 

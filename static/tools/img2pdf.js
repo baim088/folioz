@@ -27,6 +27,7 @@ const PAGE_SIZES = {
 
 export function mountImg2PdfTool(container) {
   let images = [];
+  let previewIndex = 0;
   let isProcessing = false;
 
   container.innerHTML = `
@@ -39,10 +40,38 @@ export function mountImg2PdfTool(container) {
       <section data-i2p-workspace class="hidden">
         <div class="tool-split-layout">
           <div class="space-y-4">
+            <!-- Live Paper Simulation Preview -->
+            <div class="folioz-card overflow-hidden">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#DEE2E6] bg-surface px-4 py-3">
+                <div class="min-w-0 flex-1">
+                  <p data-i2p-prev-name class="truncate text-sm font-semibold text-ink">Pratinjau Halaman</p>
+                  <p data-i2p-prev-meta class="font-mono-tech mt-0.5 text-xs text-muted"></p>
+                </div>
+                <div data-i2p-pager class="flex shrink-0 items-center gap-1">
+                  <button type="button" data-i2p-prev class="btn-ghost px-2" aria-label="Gambar sebelumnya">
+                    <i data-lucide="chevron-left" class="h-4 w-4" aria-hidden="true"></i>
+                  </button>
+                  <span data-i2p-page-label class="font-mono-tech min-w-[52px] text-center text-xs text-muted">1 / 1</span>
+                  <button type="button" data-i2p-next class="btn-ghost px-2" aria-label="Gambar berikutnya">
+                    <i data-lucide="chevron-right" class="h-4 w-4" aria-hidden="true"></i>
+                  </button>
+                </div>
+              </div>
+              <div class="flex min-h-[340px] items-center justify-center bg-subtle p-5 sm:min-h-[380px]">
+                <div
+                  data-i2p-paper
+                  class="flex items-center justify-center overflow-hidden rounded-sm border border-[#ADB5BD] bg-surface shadow-[0_2px_8px_rgba(0,0,0,0.06)] transition-all duration-200 ease-out"
+                >
+                  <img data-i2p-paper-img src="" alt="Pratinjau tata letak gambar pada halaman PDF" class="max-h-full max-w-full object-contain">
+                </div>
+              </div>
+            </div>
+
             <div data-i2p-dropzone-compact></div>
+
             <div class="folioz-card p-4 sm:p-5">
               <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#DEE2E6] pb-3">
-                <h2 class="text-base font-semibold text-ink">Daftar Gambar</h2>
+                <h2 class="text-base font-semibold text-ink">Urutan Gambar</h2>
                 <button type="button" data-i2p-clear class="btn-ghost btn-ghost-danger text-sm">
                   <i data-lucide="trash-2" class="h-4 w-4" aria-hidden="true"></i>
                   <span>Hapus Semua</span>
@@ -115,6 +144,14 @@ export function mountImg2PdfTool(container) {
   dzEmptySlot.appendChild(dzHost);
 
   const workspaceEl = container.querySelector("[data-i2p-workspace]");
+  const prevNameEl = container.querySelector("[data-i2p-prev-name]");
+  const prevMetaEl = container.querySelector("[data-i2p-prev-meta]");
+  const pagerEl = container.querySelector("[data-i2p-pager]");
+  const prevBtn = container.querySelector("[data-i2p-prev]");
+  const nextBtn = container.querySelector("[data-i2p-next]");
+  const pageLabel = container.querySelector("[data-i2p-page-label]");
+  const paperEl = container.querySelector("[data-i2p-paper]");
+  const paperImgEl = container.querySelector("[data-i2p-paper-img]");
   const summaryEl = container.querySelector("[data-i2p-summary]");
   const listEl = container.querySelector("[data-i2p-list]");
   const pageSizeSelect = container.querySelector("#i2p-page-size");
@@ -178,6 +215,7 @@ export function mountImg2PdfTool(container) {
 
   function handleMove(fromIdx, toIdx) {
     if (moveArrayItem(images, fromIdx, toIdx)) {
+      if (previewIndex === fromIdx) previewIndex = toIdx;
       renderList();
     }
   }
@@ -186,6 +224,61 @@ export function mountImg2PdfTool(container) {
     const isFit = pageSizeSelect.value === "fit";
     orientationSelect.disabled = isFit;
     marginSelect.disabled = isFit;
+  }
+
+  function renderPaperPreview() {
+    if (images.length === 0) return;
+    previewIndex = Math.max(0, Math.min(previewIndex, images.length - 1));
+    const item = images[previewIndex];
+
+    const sizeMode = pageSizeSelect.value;
+    const orientation = orientationSelect.value;
+    const marginMm = Number(marginSelect.value);
+
+    let paperW;
+    let paperH;
+    let padX = 0;
+    let padY = 0;
+    let orientLabel = "Sesuai gambar";
+
+    if (sizeMode === "fit") {
+      paperW = item.width;
+      paperH = item.height;
+    } else {
+      const base = PAGE_SIZES[sizeMode] || PAGE_SIZES.a4;
+      const isLandscape = orientation === "landscape" || (orientation === "auto" && item.width > item.height);
+      paperW = isLandscape ? base.height : base.width;
+      paperH = isLandscape ? base.width : base.height;
+      orientLabel = `${sizeMode.toUpperCase()} ${isLandscape ? "Landscape" : "Portrait"} | Margin ${marginMm} mm`;
+
+      const marginPt = marginMm * (72 / 25.4);
+      padX = (marginPt / paperW) * 100;
+      padY = (marginPt / paperH) * 100;
+    }
+
+    const ratio = paperW / paperH;
+    const maxH = 320;
+    const maxW = 420;
+    let boxW = maxH * ratio;
+    let boxH = maxH;
+    if (boxW > maxW) {
+      boxW = maxW;
+      boxH = maxW / ratio;
+    }
+
+    paperEl.style.width = `${Math.round(boxW)}px`;
+    paperEl.style.height = `${Math.round(boxH)}px`;
+    paperEl.style.padding = `${padY.toFixed(2)}% ${padX.toFixed(2)}%`;
+
+    paperImgEl.src = item.objectUrl;
+    prevNameEl.textContent = item.name;
+    prevMetaEl.textContent = `${orientLabel} | ${item.width} x ${item.height} px`;
+
+    pagerEl.classList.toggle("hidden", images.length <= 1);
+    pagerEl.classList.toggle("flex", images.length > 1);
+    pageLabel.textContent = `${previewIndex + 1} / ${images.length}`;
+    prevBtn.disabled = previewIndex <= 0;
+    nextBtn.disabled = previewIndex >= images.length - 1;
   }
 
   function renderList() {
@@ -201,9 +294,11 @@ export function mountImg2PdfTool(container) {
 
     if (!hasItems) {
       listEl.innerHTML = "";
+      previewIndex = 0;
       return;
     }
 
+    previewIndex = Math.max(0, Math.min(previewIndex, images.length - 1));
     const totalSize = images.reduce((acc, item) => acc + item.size, 0);
     summaryEl.textContent = `${images.length} gambar | ${formatBytes(totalSize)}`;
     runBtn.disabled = isProcessing || images.length === 0;
@@ -213,9 +308,15 @@ export function mountImg2PdfTool(container) {
         <li
           draggable="true"
           data-idx="${idx}"
-          class="flex flex-wrap items-center justify-between gap-3 rounded-sm border border-[#DEE2E6] bg-subtle px-3 py-2.5 sm:flex-nowrap"
+          class="flex flex-wrap items-center justify-between gap-3 rounded-sm border ${
+            idx === previewIndex ? "border-brand bg-brand-tint/40" : "border-[#DEE2E6] bg-subtle"
+          } px-3 py-2.5 sm:flex-nowrap"
         >
-          <div class="flex min-w-0 flex-1 items-center gap-3">
+          <button
+            type="button"
+            data-select-preview="${idx}"
+            class="flex min-w-0 flex-1 items-center gap-3 text-left"
+          >
             <img
               src="${item.objectUrl}"
               alt="Pratinjau ${escapeHtml(item.name)}"
@@ -227,11 +328,18 @@ export function mountImg2PdfTool(container) {
               <p class="truncate text-sm font-medium text-ink" title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</p>
               <p class="font-mono-tech text-xs text-muted-neutral">${item.width} x ${item.height} px | ${formatBytes(item.size)}</p>
             </div>
-          </div>
+          </button>
           ${renderOrderItemControls({ index: idx, total: images.length, label: item.name })}
         </li>
       `)
       .join("");
+
+    listEl.querySelectorAll("button[data-select-preview]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        previewIndex = Number(btn.getAttribute("data-select-preview"));
+        renderList();
+      });
+    });
 
     bindDragReorder(listEl, "li[data-idx]", "data-idx", handleMove);
     bindOrderItemControls(listEl, {
@@ -239,9 +347,12 @@ export function mountImg2PdfTool(container) {
       onRemove: (idx) => {
         const [removed] = images.splice(idx, 1);
         if (removed) URL.revokeObjectURL(removed.objectUrl);
+        if (previewIndex >= images.length) previewIndex = Math.max(0, images.length - 1);
         renderList();
       }
     });
+
+    renderPaperPreview();
     refreshIcons(listEl);
   }
 
@@ -334,13 +445,34 @@ export function mountImg2PdfTool(container) {
   function resetAll() {
     revokeObjectUrls(images.map((item) => item.objectUrl));
     images = [];
+    previewIndex = 0;
     renderStatusBanner(errorEl, null);
     renderProgressPanel(progressEl, null);
     renderResultPanel(resultEl, null);
     renderList();
   }
 
-  pageSizeSelect.addEventListener("change", updateSettingAvailability);
+  [pageSizeSelect, orientationSelect, marginSelect].forEach((sel) => {
+    sel.addEventListener("change", () => {
+      updateSettingAvailability();
+      renderPaperPreview();
+    });
+  });
+
+  prevBtn.addEventListener("click", () => {
+    if (previewIndex > 0) {
+      previewIndex -= 1;
+      renderList();
+    }
+  });
+
+  nextBtn.addEventListener("click", () => {
+    if (previewIndex < images.length - 1) {
+      previewIndex += 1;
+      renderList();
+    }
+  });
+
   container.querySelector("[data-i2p-clear]").addEventListener("click", resetAll);
   runBtn.addEventListener("click", runConvert);
 

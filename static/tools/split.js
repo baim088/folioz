@@ -155,6 +155,7 @@ function mountPageActionTool(container, mode) {
         source: activeFile.bytes,
         filename: activeFile.name,
         meta: `${pageCount} halaman | ${formatBytes(activeFile.size)}`,
+        onPageRendered: updatePageBadgeOverlay,
         onReplace: resetAll
       });
 
@@ -225,6 +226,40 @@ function mountPageActionTool(container, mode) {
     };
   }
 
+  function updatePageBadgeOverlay(stageState) {
+    const state = stageState || previewStage?.getState();
+    if (!state?.overlayEl || !activeFile) return;
+
+    const plan = evaluateSelection();
+    if (!plan.valid) {
+      state.overlayEl.innerHTML = "";
+      return;
+    }
+
+    if (isSplit) {
+      const partNum = Math.ceil(state.pageNum / plan.chunkSize);
+      const totalParts = Math.ceil(activeFile.pageCount / plan.chunkSize);
+      state.overlayEl.innerHTML = `
+        <span class="font-mono-tech absolute right-2.5 top-2.5 rounded-sm border border-[#007BFF] bg-[#EBF3FF]/95 px-2.5 py-1 text-xs font-medium text-[#0056B3]">
+          Bagian ${partNum} dari ${totalParts}
+        </span>
+      `;
+      return;
+    }
+
+    const kept = plan.pages.includes(state.pageNum);
+    if (mode === "extract") {
+      state.overlayEl.innerHTML = kept
+        ? `<span class="font-mono-tech absolute right-2.5 top-2.5 rounded-sm border border-[#28A745] bg-[#EEF8F0]/95 px-2.5 py-1 text-xs font-medium text-[#1E7E34]">Akan diambil</span>`
+        : `<div class="h-full w-full bg-white/45"><span class="font-mono-tech absolute right-2.5 top-2.5 rounded-sm border border-[#DEE2E6] bg-surface/95 px-2.5 py-1 text-xs font-medium text-muted">Tidak diambil</span></div>`;
+      return;
+    }
+
+    state.overlayEl.innerHTML = kept
+      ? `<span class="font-mono-tech absolute right-2.5 top-2.5 rounded-sm border border-[#28A745] bg-[#EEF8F0]/95 px-2.5 py-1 text-xs font-medium text-[#1E7E34]">Dipertahankan</span>`
+      : `<div class="h-full w-full bg-[#DC3545]/10"><span class="font-mono-tech absolute right-2.5 top-2.5 rounded-sm border border-[#DC3545] bg-[#FDF2F2]/95 px-2.5 py-1 text-xs font-medium text-[#DC3545]">Akan dihapus</span></div>`;
+  }
+
   function updateValidation() {
     const state = evaluateSelection();
     if (!state.valid) {
@@ -243,6 +278,7 @@ function mountPageActionTool(container, mode) {
       previewInfoEl.textContent = state.summary;
       runBtn.disabled = isProcessing;
     }
+    updatePageBadgeOverlay();
   }
 
   async function runAction() {
