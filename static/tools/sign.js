@@ -7,6 +7,7 @@ import {
   formatBytes,
   isImageFile,
   isPdfFile,
+  parsePageRanges,
   refreshIcons,
   renderPdfPagePreview,
   renderProgressPanel,
@@ -42,7 +43,7 @@ export function mountSignTool(container) {
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#DEE2E6] bg-surface px-4 py-3">
               <div class="min-w-0 flex-1">
                 <p data-sign-filename class="truncate text-sm font-semibold text-ink"></p>
-                <p class="mt-0.5 text-xs text-muted">Klik pada halaman untuk menentukan posisi tanda tangan.</p>
+                <p class="mt-0.5 text-xs text-muted">Klik halaman atau geser tanda tangan untuk menentukan posisi.</p>
               </div>
               <div class="flex shrink-0 items-center gap-1.5">
                 <button type="button" data-sign-prev class="btn-ghost px-2" aria-label="Halaman sebelumnya">
@@ -62,12 +63,13 @@ export function mountSignTool(container) {
             <div class="flex min-h-[380px] items-center justify-center bg-subtle p-5 sm:min-h-[460px] sm:p-6">
               <div data-sign-skeleton class="skeleton-shimmer h-[360px] w-[260px]"></div>
               <div data-sign-stage class="relative hidden max-w-full cursor-crosshair overflow-hidden border border-[#ADB5BD] bg-surface shadow-[0_2px_8px_rgba(0,0,0,0.06)]">
-                <img data-sign-page-img src="" alt="Pratinjau halaman PDF untuk penempatan tanda tangan" class="block max-h-[500px] w-auto max-w-full select-none">
+                <img data-sign-page-img src="" alt="Pratinjau halaman PDF untuk penempatan tanda tangan" class="block max-h-[500px] w-auto max-w-full select-none" draggable="false">
                 <img
                   data-sign-overlay
                   src=""
                   alt="Pratinjau posisi tanda tangan"
-                  class="pointer-events-none absolute hidden -translate-x-1/2 -translate-y-1/2 border border-dashed border-[#007BFF] bg-[#007BFF]/5 p-0.5"
+                  draggable="false"
+                  class="absolute hidden -translate-x-1/2 -translate-y-1/2 cursor-move touch-none select-none border border-dashed border-[#007BFF] bg-[#007BFF]/5 p-0.5"
                 >
               </div>
             </div>
@@ -96,12 +98,19 @@ export function mountSignTool(container) {
             </div>
 
             <div data-sign-draw-box class="hidden space-y-2.5">
-              <div class="flex items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
                 <label for="sign-pen-color" class="text-sm font-medium text-ink">Kanvas</label>
-                <select id="sign-pen-color" class="field-select min-h-[36px] w-auto py-1 text-xs">
-                  <option value="#212529" selected>Tinta Hitam</option>
-                  <option value="#004499">Tinta Biru</option>
-                </select>
+                <div class="flex items-center gap-1.5">
+                  <select id="sign-pen-color" aria-label="Warna tinta" class="field-select min-h-[36px] w-auto py-1 text-xs">
+                    <option value="#212529" selected>Hitam</option>
+                    <option value="#004499">Biru</option>
+                  </select>
+                  <select id="sign-pen-width" aria-label="Ketebalan goresan" class="field-select min-h-[36px] w-auto py-1 text-xs">
+                    <option value="1.8">Tipis</option>
+                    <option value="2.8" selected>Sedang</option>
+                    <option value="4.2">Tebal</option>
+                  </select>
+                </div>
               </div>
               <canvas
                 data-sign-pad
@@ -116,6 +125,21 @@ export function mountSignTool(container) {
             </div>
 
             <div class="space-y-3 border-t border-[#DEE2E6] pt-4">
+              <div>
+                <label for="sign-apply-mode" class="field-label">Terapkan pada halaman</label>
+                <select id="sign-apply-mode" class="field-select text-sm">
+                  <option value="current" selected>Halaman saat ini saja</option>
+                  <option value="all">Semua halaman</option>
+                  <option value="range">Rentang halaman tertentu</option>
+                </select>
+              </div>
+
+              <div data-sign-range-box class="hidden">
+                <label for="sign-range" class="field-label">Rentang halaman</label>
+                <input id="sign-range" type="text" placeholder="Contoh: 1, 3-5" class="field-input font-mono-tech text-sm">
+                <p data-sign-range-error class="field-error hidden"></p>
+              </div>
+
               <div>
                 <div class="mb-1 flex items-center justify-between">
                   <label for="sign-width" class="text-sm font-medium text-ink">Ukuran tanda tangan</label>
@@ -169,6 +193,11 @@ export function mountSignTool(container) {
   const drawBox = container.querySelector("[data-sign-draw-box]");
   const sigFileInput = container.querySelector("#sign-file-input");
   const penColorSelect = container.querySelector("#sign-pen-color");
+  const penWidthSelect = container.querySelector("#sign-pen-width");
+  const applyModeSelect = container.querySelector("#sign-apply-mode");
+  const rangeBox = container.querySelector("[data-sign-range-box]");
+  const rangeInput = container.querySelector("#sign-range");
+  const rangeErrorEl = container.querySelector("[data-sign-range-error]");
   const padCanvas = container.querySelector("[data-sign-pad]");
   const padClearBtn = container.querySelector("[data-sign-pad-clear]");
   const padApplyBtn = container.querySelector("[data-sign-pad-apply]");
@@ -184,6 +213,9 @@ export function mountSignTool(container) {
 
   const padCtx = padCanvas.getContext("2d");
   let drawing = false;
+  let draggingSig = false;
+  let dragOffsetPx = { x: 0, y: 0 };
+  let ignoreStageClick = false;
 
   const dropzone = createDropzone(dzEl, {
     accept: ".pdf,application/pdf",
@@ -317,7 +349,7 @@ export function mountSignTool(container) {
     hasDrawnStroke = true;
     const pt = getPadCoords(event);
     padCtx.strokeStyle = penColorSelect.value;
-    padCtx.lineWidth = 2.6;
+    padCtx.lineWidth = Number(penWidthSelect.value) || 2.8;
     padCtx.lineCap = "round";
     padCtx.lineJoin = "round";
     padCtx.beginPath();
@@ -379,7 +411,46 @@ export function mountSignTool(container) {
     updateOverlayPosition();
   });
 
+  overlayEl.addEventListener("pointerdown", (event) => {
+    if (!signatureAsset || !preview) return;
+    const rect = pageImgEl.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    event.preventDefault();
+    event.stopPropagation();
+    overlayEl.setPointerCapture(event.pointerId);
+    draggingSig = true;
+    ignoreStageClick = true;
+    const centerPxX = rect.left + (posX / 100) * rect.width;
+    const centerPxY = rect.top + (posY / 100) * rect.height;
+    dragOffsetPx = { x: event.clientX - centerPxX, y: event.clientY - centerPxY };
+  });
+
+  overlayEl.addEventListener("pointermove", (event) => {
+    if (!draggingSig) return;
+    const rect = pageImgEl.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    posX = Math.max(5, Math.min(95, ((event.clientX - dragOffsetPx.x - rect.left) / rect.width) * 100));
+    posY = Math.max(5, Math.min(95, ((event.clientY - dragOffsetPx.y - rect.top) / rect.height) * 100));
+    xInput.value = String(Math.round(posX));
+    yInput.value = String(Math.round(posY));
+    updateOverlayPosition();
+  });
+
+  const endSigDrag = () => {
+    if (!draggingSig) return;
+    draggingSig = false;
+    setTimeout(() => {
+      ignoreStageClick = false;
+    }, 0);
+  };
+  overlayEl.addEventListener("pointerup", endSigDrag);
+  overlayEl.addEventListener("pointercancel", endSigDrag);
+
   stageEl.addEventListener("click", (event) => {
+    if (ignoreStageClick) {
+      ignoreStageClick = false;
+      return;
+    }
     const rect = pageImgEl.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
     posX = Math.max(5, Math.min(95, ((event.clientX - rect.left) / rect.width) * 100));
@@ -391,6 +462,25 @@ export function mountSignTool(container) {
 
   async function saveSignedPdf() {
     if (!activeFile || !preview || !signatureAsset || isProcessing) return;
+
+    const applyMode = applyModeSelect.value;
+    let targetPages = [preview.pageNum];
+    rangeInput.removeAttribute("aria-invalid");
+    rangeErrorEl.classList.add("hidden");
+
+    if (applyMode === "all") {
+      targetPages = Array.from({ length: activeFile.pageCount }, (_, i) => i + 1);
+    } else if (applyMode === "range") {
+      const parsed = parsePageRanges(rangeInput.value, activeFile.pageCount);
+      if (parsed.error) {
+        rangeInput.setAttribute("aria-invalid", "true");
+        rangeErrorEl.textContent = parsed.error;
+        rangeErrorEl.classList.remove("hidden");
+        return;
+      }
+      targetPages = parsed.pages;
+    }
+
     isProcessing = true;
     runBtn.disabled = true;
     renderStatusBanner(errorEl, null);
@@ -401,30 +491,34 @@ export function mountSignTool(container) {
       const { PDFDocument } = ensurePdfLib();
       const pdfDoc = await PDFDocument.load(activeFile.bytes);
       const embeddedSig = await embedAnyImageToPdf(pdfDoc, signatureAsset.file, signatureAsset.objectUrl, signatureAsset.name);
-      const page = pdfDoc.getPage(preview.pageNum - 1);
-      const { width: pageW, height: pageH } = page.getSize();
 
-      const drawW = pageW * (widthPct / 100);
-      const drawH = (embeddedSig.height / embeddedSig.width) * drawW;
-      const centerX = pageW * (posX / 100);
-      const centerYFromTop = pageH * (posY / 100);
+      for (const pageNum of targetPages) {
+        const page = pdfDoc.getPage(pageNum - 1);
+        const { width: pageW, height: pageH } = page.getSize();
 
-      const x = Math.max(0, Math.min(pageW - drawW, centerX - drawW / 2));
-      const y = Math.max(0, Math.min(pageH - drawH, pageH - centerYFromTop - drawH / 2));
+        const drawW = pageW * (widthPct / 100);
+        const drawH = (embeddedSig.height / embeddedSig.width) * drawW;
+        const centerX = pageW * (posX / 100);
+        const centerYFromTop = pageH * (posY / 100);
 
-      page.drawImage(embeddedSig, { x, y, width: drawW, height: drawH });
+        const x = Math.max(0, Math.min(pageW - drawW, centerX - drawW / 2));
+        const y = Math.max(0, Math.min(pageH - drawH, pageH - centerYFromTop - drawH / 2));
+
+        page.drawImage(embeddedSig, { x, y, width: drawW, height: drawH });
+      }
 
       renderProgressPanel(progressEl, { label: "Menyimpan file PDF...", percent: 92 });
       const outBytes = await pdfDoc.save();
       const blob = new Blob([outBytes], { type: "application/pdf" });
       const filename = sanitizeFilename(`${activeFile.baseName}-signed.pdf`, "folioz-signed.pdf", ".pdf");
+      const signedLabel = targetPages.length === 1 ? `Halaman ${targetPages[0]}` : `${targetPages.length} halaman`;
 
       renderProgressPanel(progressEl, null);
       renderResultPanel(resultEl, {
         title: "Tanda tangan berhasil dibubuhkan",
         subtitle: `File ${filename} siap diunduh.`,
         metaItems: [
-          { label: "Halaman Ditandatangani", value: `Halaman ${preview.pageNum}` },
+          { label: "Halaman Ditandatangani", value: signedLabel },
           { label: "Total Halaman", value: `${activeFile.pageCount} hal` },
           { label: "Ukuran Hasil", value: formatBytes(blob.size) }
         ],
@@ -467,6 +561,12 @@ export function mountSignTool(container) {
       uploadBox.classList.toggle("hidden", sigMode !== "upload");
       drawBox.classList.toggle("hidden", sigMode !== "draw");
     });
+  });
+
+  applyModeSelect.addEventListener("change", () => {
+    rangeBox.classList.toggle("hidden", applyModeSelect.value !== "range");
+    rangeInput.removeAttribute("aria-invalid");
+    rangeErrorEl.classList.add("hidden");
   });
 
   widthInput.addEventListener("input", () => {

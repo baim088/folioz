@@ -6,6 +6,7 @@ import {
   escapeHtml,
   formatBytes,
   isPdfFile,
+  parsePageRanges,
   refreshIcons,
   renderProgressPanel,
   renderResultPanel,
@@ -14,6 +15,12 @@ import {
   showToast,
   stripExtension
 } from "/static/app.js";
+
+const NUMBER_COLORS = {
+  dark: { hex: "#212529", rgb: [0.13, 0.15, 0.16] },
+  gray: { hex: "#5C636A", rgb: [0.36, 0.39, 0.42] },
+  blue: { hex: "#0056B3", rgb: [0, 0.34, 0.7] }
+};
 
 function formatNumberLabel(pattern, current, total) {
   switch (pattern) {
@@ -74,11 +81,31 @@ export function mountPageNumbersTool(container) {
                 <label for="pn-start" class="field-label">Mulai angka</label>
                 <input id="pn-start" type="number" min="1" value="1" class="field-input font-mono-tech text-sm">
               </div>
-
               <div>
                 <label for="pn-size" class="field-label">Ukuran (pt)</label>
                 <input id="pn-size" type="number" min="8" max="24" value="11" class="field-input font-mono-tech text-sm">
               </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="pn-margin" class="field-label">Margin tepi (pt)</label>
+                <input id="pn-margin" type="number" min="10" max="72" value="24" class="field-input font-mono-tech text-sm">
+              </div>
+              <div>
+                <label for="pn-color" class="field-label">Warna teks</label>
+                <select id="pn-color" class="field-select text-sm">
+                  <option value="dark" selected>Hitam</option>
+                  <option value="gray">Abu-abu</option>
+                  <option value="blue">Biru</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label for="pn-range" class="field-label">Rentang halaman (kosongkan = semua)</label>
+              <input id="pn-range" type="text" placeholder="Contoh: 2-10" class="field-input font-mono-tech text-sm">
+              <p data-pn-range-error class="field-error hidden"></p>
             </div>
 
             <label class="inline-flex min-h-[44px] items-center gap-2.5 text-sm text-ink">
@@ -106,6 +133,10 @@ export function mountPageNumbersTool(container) {
   const formatSelect = container.querySelector("#pn-format");
   const startInput = container.querySelector("#pn-start");
   const sizeInput = container.querySelector("#pn-size");
+  const marginInput = container.querySelector("#pn-margin");
+  const colorSelect = container.querySelector("#pn-color");
+  const rangeInput = container.querySelector("#pn-range");
+  const rangeErrorEl = container.querySelector("[data-pn-range-error]");
   const skipFirstInput = container.querySelector("#pn-skip-first");
   const runBtn = container.querySelector("[data-pn-run]");
   const progressEl = container.querySelector("[data-pn-progress]");
@@ -119,6 +150,27 @@ export function mountPageNumbersTool(container) {
     onError: (msg) => renderStatusBanner(errorEl, { type: "error", title: "File ditolak", detail: msg, dismissible: true }),
     onFiles: handlePdfSelected
   });
+
+  function resolveNumberedPages() {
+    if (!activeFile) return { pages: [], error: null };
+    const raw = rangeInput.value.trim();
+    let list;
+    if (!raw) {
+      list = Array.from({ length: activeFile.pageCount }, (_, i) => i + 1);
+    } else {
+      const parsed = parsePageRanges(raw, activeFile.pageCount);
+      if (parsed.error) return { pages: [], error: parsed.error };
+      list = parsed.pages;
+    }
+
+    if (skipFirstInput.checked) {
+      list = list.filter((p) => p !== 1);
+    }
+    if (list.length === 0) {
+      return { pages: [], error: "Tidak ada halaman yang akan diberi nomor." };
+    }
+    return { pages: list, error: null };
+  }
 
   async function handlePdfSelected(files) {
     const file = files[0];
@@ -149,6 +201,8 @@ export function mountPageNumbersTool(container) {
         onReplace: resetAll
       });
 
+      rangeInput.value = "";
+      rangeErrorEl.classList.add("hidden");
       dzEl.classList.add("hidden");
       workspaceEl.classList.remove("hidden");
       dropzone.setCompact(true);
@@ -165,13 +219,29 @@ export function mountPageNumbersTool(container) {
 
   function updateNumberPreview(stageState) {
     const state = stageState || previewStage?.getState();
-    if (!state?.overlayEl || !activeFile) return;
+    if (!activeFile) return;
 
-    const skipFirst = skipFirstInput.checked;
-    if (skipFirst && state.pageNum === 1) {
+    const resolved = resolveNumberedPages();
+    if (resolved.error) {
+      rangeInput.setAttribute("aria-invalid", "true");
+      rangeErrorEl.textContent = resolved.error;
+      rangeErrorEl.classList.remove("hidden");
+      runBtn.disabled = true;
+      if (state?.overlayEl) state.overlayEl.innerHTML = "";
+      return;
+    }
+
+    rangeInput.removeAttribute("aria-invalid");
+    rangeErrorEl.classList.add("hidden");
+    runBtn.disabled = isProcessing;
+
+    if (!state?.overlayEl) return;
+
+    const posIndex = resolved.pages.indexOf(state.pageNum);
+    if (posIndex === -1) {
       state.overlayEl.innerHTML = `
         <span class="font-mono-tech absolute right-2.5 top-2.5 rounded-sm border border-[#DEE2E6] bg-surface/95 px-2 py-0.5 text-[11px] font-medium text-muted">
-          Halaman sampul (tanpa nomor)
+          Tanpa nomor halaman
         </span>
       `;
       return;
@@ -182,14 +252,15 @@ export function mountPageNumbersTool(container) {
     const pattern = formatSelect.value;
     const startNum = Math.max(1, Number.parseInt(startInput.value, 10) || 1);
     const fontSize = Math.max(8, Math.min(24, Number.parseInt(sizeInput.value, 10) || 11));
-    const totalPages = activeFile.pageCount;
-    const numberedTotal = skipFirst ? Math.max(1, totalPages - 1) : totalPages;
-    const displayMax = startNum + numberedTotal - 1;
-    const currentNumber = startNum + (skipFirst ? state.pageNum - 2 : state.pageNum - 1);
+    const marginPt = Math.max(10, Math.min(72, Number.parseInt(marginInput.value, 10) || 24));
+    const colorCfg = NUMBER_COLORS[colorSelect.value] || NUMBER_COLORS.dark;
+
+    const displayMax = startNum + resolved.pages.length - 1;
+    const currentNumber = startNum + posIndex;
     const label = formatNumberLabel(pattern, currentNumber, displayMax);
 
     const fontPx = Math.max(9, fontSize * pxPerPt);
-    const marginPx = Math.max(8, Math.round(24 * pxPerPt));
+    const marginPx = Math.max(6, Math.round(marginPt * pxPerPt));
 
     const vertical = position.startsWith("top") ? `top:${marginPx}px;` : `bottom:${marginPx}px;`;
     let horizontal = "left:50%;transform:translateX(-50%);";
@@ -197,7 +268,7 @@ export function mountPageNumbersTool(container) {
     if (position.endsWith("right")) horizontal = `right:${marginPx}px;`;
 
     state.overlayEl.innerHTML = `
-      <span style="position:absolute;${vertical}${horizontal}font-size:${fontPx.toFixed(1)}px;color:#2E3338;line-height:1;white-space:nowrap;padding:2px 4px;border-radius:2px;background:rgba(255,255,255,0.75);">
+      <span style="position:absolute;${vertical}${horizontal}font-size:${fontPx.toFixed(1)}px;color:${colorCfg.hex};line-height:1;white-space:nowrap;padding:2px 4px;border-radius:2px;background:rgba(255,255,255,0.75);">
         ${escapeHtml(label)}
       </span>
     `;
@@ -205,6 +276,12 @@ export function mountPageNumbersTool(container) {
 
   async function runNumbering() {
     if (!activeFile || isProcessing) return;
+    const resolved = resolveNumberedPages();
+    if (resolved.error) {
+      updateNumberPreview();
+      return;
+    }
+
     isProcessing = true;
     runBtn.disabled = true;
     renderStatusBanner(errorEl, null);
@@ -220,21 +297,14 @@ export function mountPageNumbersTool(container) {
       const pattern = formatSelect.value;
       const startNum = Math.max(1, Number.parseInt(startInput.value, 10) || 1);
       const fontSize = Math.max(8, Math.min(24, Number.parseInt(sizeInput.value, 10) || 11));
-      const skipFirst = skipFirstInput.checked;
-      const margin = 24;
+      const margin = Math.max(10, Math.min(72, Number.parseInt(marginInput.value, 10) || 24));
+      const [r, g, b] = (NUMBER_COLORS[colorSelect.value] || NUMBER_COLORS.dark).rgb;
 
-      const totalPages = pdfDoc.getPageCount();
-      const numberedTotal = skipFirst ? Math.max(1, totalPages - 1) : totalPages;
-      const displayMax = startNum + numberedTotal - 1;
-      let numberedCount = 0;
+      const displayMax = startNum + resolved.pages.length - 1;
 
-      for (let i = 0; i < totalPages; i += 1) {
-        if (skipFirst && i === 0) continue;
-
-        const currentNumber = startNum + numberedCount;
-        numberedCount += 1;
-        const label = formatNumberLabel(pattern, currentNumber, displayMax);
-        const page = pdfDoc.getPage(i);
+      resolved.pages.forEach((pageNum, idx) => {
+        const label = formatNumberLabel(pattern, startNum + idx, displayMax);
+        const page = pdfDoc.getPage(pageNum - 1);
         const { width, height } = page.getSize();
         const textWidth = font.widthOfTextAtSize(label, fontSize);
 
@@ -244,14 +314,8 @@ export function mountPageNumbersTool(container) {
 
         const y = position.startsWith("top") ? height - fontSize - margin : margin;
 
-        page.drawText(label, {
-          x,
-          y,
-          size: fontSize,
-          font,
-          color: rgb(0.18, 0.2, 0.22)
-        });
-      }
+        page.drawText(label, { x, y, size: fontSize, font, color: rgb(r, g, b) });
+      });
 
       renderProgressPanel(progressEl, { label: "Menyimpan file PDF...", percent: 92 });
       const outBytes = await pdfDoc.save();
@@ -263,8 +327,8 @@ export function mountPageNumbersTool(container) {
         title: "Nomor halaman berhasil ditambahkan",
         subtitle: `File ${filename} siap diunduh.`,
         metaItems: [
-          { label: "Halaman Diberi Nomor", value: `${numberedCount} hal` },
-          { label: "Total Halaman", value: `${totalPages} hal` },
+          { label: "Halaman Diberi Nomor", value: `${resolved.pages.length} hal` },
+          { label: "Total Halaman", value: `${activeFile.pageCount} hal` },
           { label: "Ukuran Hasil", value: formatBytes(blob.size) }
         ],
         downloadLabel: "Unduh PDF Hasil",
@@ -284,7 +348,7 @@ export function mountPageNumbersTool(container) {
       });
     } finally {
       isProcessing = false;
-      runBtn.disabled = false;
+      updateNumberPreview();
     }
   }
 
@@ -300,10 +364,10 @@ export function mountPageNumbersTool(container) {
     renderResultPanel(resultEl, null);
   }
 
-  [positionSelect, formatSelect, skipFirstInput].forEach((el) => {
+  [positionSelect, formatSelect, colorSelect, skipFirstInput].forEach((el) => {
     el.addEventListener("change", () => updateNumberPreview());
   });
-  [startInput, sizeInput].forEach((el) => {
+  [startInput, sizeInput, marginInput, rangeInput].forEach((el) => {
     el.addEventListener("input", () => updateNumberPreview());
   });
 

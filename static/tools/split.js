@@ -43,11 +43,34 @@ const MODE_CONFIG = {
   }
 };
 
+function parseCustomSplitGroups(input, maxPages) {
+  const segments = String(input || "")
+    .split(";")
+    .map((seg) => seg.trim())
+    .filter(Boolean);
+
+  if (segments.length === 0) {
+    return { groups: [], error: "Masukkan rentang per bagian dipisah tanda titik koma, misal: 1-3; 4-6." };
+  }
+
+  const groups = [];
+  for (let i = 0; i < segments.length; i += 1) {
+    const parsed = parsePageRanges(segments[i], maxPages);
+    if (parsed.error) {
+      return { groups: [], error: `Bagian ${i + 1}: ${parsed.error}` };
+    }
+    groups.push(parsed.pages);
+  }
+  return { groups, error: null };
+}
+
 function mountPageActionTool(container, mode) {
   const cfg = MODE_CONFIG[mode];
   const isSplit = mode === "split";
+  const isExtract = mode === "extract";
   let activeFile = null;
   let previewStage = null;
+  let splitStrategy = "fixed";
   let isProcessing = false;
 
   container.innerHTML = `
@@ -61,11 +84,25 @@ function mountPageActionTool(container, mode) {
         <div class="tool-split-layout">
           <div data-page-preview></div>
 
-          <aside class="tool-config-panel folioz-card space-y-5 p-4 sm:p-5">
+          <aside class="tool-config-panel folioz-card space-y-4 p-4 sm:p-5">
             <h2 class="text-base font-semibold text-ink">${cfg.panelTitle}</h2>
 
             ${isSplit ? `
-              <div>
+              <fieldset>
+                <legend class="field-label">Metode Pemecahan</legend>
+                <div class="grid grid-cols-2 gap-2">
+                  <label class="flex items-center gap-2 rounded-sm border border-[#DEE2E6] p-2.5 text-sm hover:border-brand has-[:checked]:border-brand has-[:checked]:bg-brand-tint">
+                    <input type="radio" name="split-strategy" value="fixed" checked>
+                    <span class="font-medium text-ink">Interval Tetap</span>
+                  </label>
+                  <label class="flex items-center gap-2 rounded-sm border border-[#DEE2E6] p-2.5 text-sm hover:border-brand has-[:checked]:border-brand has-[:checked]:bg-brand-tint">
+                    <input type="radio" name="split-strategy" value="custom">
+                    <span class="font-medium text-ink">Rentang Bab</span>
+                  </label>
+                </div>
+              </fieldset>
+
+              <div data-split-fixed-box>
                 <label for="page-chunk-size" class="field-label">Jumlah halaman per file PDF</label>
                 <input
                   id="page-chunk-size"
@@ -74,7 +111,19 @@ function mountPageActionTool(container, mode) {
                   value="1"
                   class="field-input font-mono-tech text-sm"
                 >
-                <p class="field-help">Isi 1 jika ingin setiap halaman menjadi satu file PDF terpisah dalam arsip ZIP.</p>
+                <p class="field-help">Isi 1 agar setiap halaman menjadi satu file PDF terpisah dalam ZIP.</p>
+              </div>
+
+              <div data-split-custom-box class="hidden">
+                <label for="split-custom-groups" class="field-label">Rentang tiap file (pisah dengan titik koma ;)</label>
+                <input
+                  id="split-custom-groups"
+                  type="text"
+                  placeholder="Contoh: 1-3; 4-6; 7-10"
+                  class="field-input font-mono-tech text-sm"
+                >
+                <p class="field-help">Setiap bagian yang dipisah ";" akan menjadi 1 file PDF tersendiri.</p>
+                <p data-split-custom-error class="field-error hidden"></p>
               </div>
             ` : `
               <div>
@@ -88,6 +137,17 @@ function mountPageActionTool(container, mode) {
                 <p class="field-help">Pisahkan dengan koma. Nomor halaman dimulai dari 1.</p>
                 <p data-page-range-error class="field-error hidden"></p>
               </div>
+              ${isExtract ? `
+                <div>
+                  <label for="extract-output-name" class="field-label">Nama file hasil</label>
+                  <input
+                    id="extract-output-name"
+                    type="text"
+                    placeholder="dokumen-extracted.pdf"
+                    class="field-input font-mono-tech text-sm"
+                  >
+                </div>
+              ` : ""}
             `}
 
             <div class="space-y-3 border-t border-[#DEE2E6] pt-4">
@@ -109,7 +169,12 @@ function mountPageActionTool(container, mode) {
   const previewEl = container.querySelector("[data-page-preview]");
   const rangeInput = container.querySelector("#page-range-input");
   const rangeErrorEl = container.querySelector("[data-page-range-error]");
+  const extractNameInput = container.querySelector("#extract-output-name");
+  const fixedBox = container.querySelector("[data-split-fixed-box]");
+  const customBox = container.querySelector("[data-split-custom-box]");
   const chunkSizeInput = container.querySelector("#page-chunk-size");
+  const customGroupsInput = container.querySelector("#split-custom-groups");
+  const customGroupsError = container.querySelector("[data-split-custom-error]");
   const previewInfoEl = container.querySelector("[data-page-preview-info]");
   const runBtn = container.querySelector("[data-page-run]");
   const progressEl = container.querySelector("[data-page-progress]");
@@ -162,9 +227,16 @@ function mountPageActionTool(container, mode) {
       if (rangeInput) {
         rangeInput.value = pageCount > 1 ? `1-${Math.min(2, pageCount)}` : "1";
       }
+      if (extractNameInput) {
+        extractNameInput.value = `${activeFile.baseName}-extracted.pdf`;
+      }
       if (chunkSizeInput) {
         chunkSizeInput.max = String(pageCount);
         chunkSizeInput.value = "1";
+      }
+      if (customGroupsInput) {
+        const mid = Math.max(1, Math.floor(pageCount / 2));
+        customGroupsInput.value = pageCount > 1 ? `1-${mid}; ${mid + 1}-${pageCount}` : "1";
       }
 
       dzEl.classList.add("hidden");
@@ -186,22 +258,39 @@ function mountPageActionTool(container, mode) {
     if (!activeFile) return { valid: false };
 
     if (isSplit) {
+      if (splitStrategy === "custom") {
+        const parsed = parseCustomSplitGroups(customGroupsInput.value, activeFile.pageCount);
+        if (parsed.error) return { valid: false, error: parsed.error };
+        const total = parsed.groups.length;
+        return {
+          valid: true,
+          groups: parsed.groups,
+          summary: `Akan menghasilkan ${total} file PDF (${total > 1 ? "dikemas dalam ZIP" : "1 file PDF"}).`
+        };
+      }
+
       const chunk = Number(chunkSizeInput.value);
       if (!Number.isInteger(chunk) || chunk < 1 || chunk > activeFile.pageCount) {
         return { valid: false, error: `Masukkan angka bulat antara 1 sampai ${activeFile.pageCount}.` };
       }
-      const totalFiles = Math.ceil(activeFile.pageCount / chunk);
+      const groups = [];
+      for (let start = 1; start <= activeFile.pageCount; start += chunk) {
+        const end = Math.min(start + chunk - 1, activeFile.pageCount);
+        const list = [];
+        for (let p = start; p <= end; p += 1) list.push(p);
+        groups.push(list);
+      }
       return {
         valid: true,
-        chunkSize: chunk,
-        summary: `Akan menghasilkan ${totalFiles} file PDF (${totalFiles > 1 ? "dikemas dalam ZIP" : "1 file PDF"}).`
+        groups,
+        summary: `Akan menghasilkan ${groups.length} file PDF (${groups.length > 1 ? "dikemas dalam ZIP" : "1 file PDF"}).`
       };
     }
 
     const parsed = parsePageRanges(rangeInput.value, activeFile.pageCount);
     if (parsed.error) return { valid: false, error: parsed.error };
 
-    if (mode === "extract") {
+    if (isExtract) {
       return {
         valid: true,
         pages: parsed.pages,
@@ -237,18 +326,24 @@ function mountPageActionTool(container, mode) {
     }
 
     if (isSplit) {
-      const partNum = Math.ceil(state.pageNum / plan.chunkSize);
-      const totalParts = Math.ceil(activeFile.pageCount / plan.chunkSize);
+      const partIndices = [];
+      plan.groups.forEach((grp, idx) => {
+        if (grp.includes(state.pageNum)) partIndices.push(idx + 1);
+      });
+      if (partIndices.length === 0) {
+        state.overlayEl.innerHTML = `<div class="h-full w-full bg-white/45"><span class="font-mono-tech absolute right-2.5 top-2.5 rounded-sm border border-[#DEE2E6] bg-surface/95 px-2.5 py-1 text-xs font-medium text-muted">Tidak masuk bagian</span></div>`;
+        return;
+      }
       state.overlayEl.innerHTML = `
         <span class="font-mono-tech absolute right-2.5 top-2.5 rounded-sm border border-[#007BFF] bg-[#EBF3FF]/95 px-2.5 py-1 text-xs font-medium text-[#0056B3]">
-          Bagian ${partNum} dari ${totalParts}
+          Bagian ${partIndices.join(", ")} dari ${plan.groups.length}
         </span>
       `;
       return;
     }
 
     const kept = plan.pages.includes(state.pageNum);
-    if (mode === "extract") {
+    if (isExtract) {
       state.overlayEl.innerHTML = kept
         ? `<span class="font-mono-tech absolute right-2.5 top-2.5 rounded-sm border border-[#28A745] bg-[#EEF8F0]/95 px-2.5 py-1 text-xs font-medium text-[#1E7E34]">Akan diambil</span>`
         : `<div class="h-full w-full bg-white/45"><span class="font-mono-tech absolute right-2.5 top-2.5 rounded-sm border border-[#DEE2E6] bg-surface/95 px-2.5 py-1 text-xs font-medium text-muted">Tidak diambil</span></div>`;
@@ -268,12 +363,21 @@ function mountPageActionTool(container, mode) {
         rangeErrorEl.textContent = state.error || "";
         rangeErrorEl.classList.remove("hidden");
       }
-      previewInfoEl.textContent = isSplit ? (state.error || "") : "";
+      if (isSplit && splitStrategy === "custom" && customGroupsInput && customGroupsError) {
+        customGroupsInput.setAttribute("aria-invalid", "true");
+        customGroupsError.textContent = state.error || "";
+        customGroupsError.classList.remove("hidden");
+      }
+      previewInfoEl.textContent = isSplit && splitStrategy === "fixed" ? (state.error || "") : "";
       runBtn.disabled = true;
     } else {
       if (rangeInput && rangeErrorEl) {
         rangeInput.removeAttribute("aria-invalid");
         rangeErrorEl.classList.add("hidden");
+      }
+      if (customGroupsInput && customGroupsError) {
+        customGroupsInput.removeAttribute("aria-invalid");
+        customGroupsError.classList.add("hidden");
       }
       previewInfoEl.textContent = state.summary;
       runBtn.disabled = isProcessing;
@@ -299,42 +403,36 @@ function mountPageActionTool(container, mode) {
       const sourceDoc = await PDFDocument.load(activeFile.bytes);
 
       if (isSplit) {
-        const chunkSize = plan.chunkSize;
-        const totalChunks = Math.ceil(activeFile.pageCount / chunkSize);
+        const groups = plan.groups;
 
-        if (totalChunks === 1) {
-          const singleBytes = await sourceDoc.save();
+        if (groups.length === 1) {
+          const onlyDoc = await PDFDocument.create();
+          const copied = await onlyDoc.copyPages(sourceDoc, groups[0].map((p) => p - 1));
+          copied.forEach((page) => onlyDoc.addPage(page));
+          const singleBytes = await onlyDoc.save();
           const blob = new Blob([singleBytes], { type: "application/pdf" });
           const filename = sanitizeFilename(`${activeFile.baseName}-split.pdf`, "folioz-split.pdf", ".pdf");
-          showSingleResult(blob, filename, activeFile.pageCount, "Dokumen selesai diproses");
+          showSingleResult(blob, filename, groups[0].length, "Dokumen selesai diproses");
           return;
         }
 
         const JSZip = ensureJsZip();
         const zip = new JSZip();
 
-        for (let chunkIndex = 0; chunkIndex < totalChunks; chunkIndex += 1) {
-          const startIdx = chunkIndex * chunkSize;
-          const endIdx = Math.min(startIdx + chunkSize, activeFile.pageCount);
-          const indices = [];
-          for (let i = startIdx; i < endIdx; i += 1) indices.push(i);
-
+        for (let idx = 0; idx < groups.length; idx += 1) {
+          const pageList = groups[idx];
           renderProgressPanel(progressEl, {
-            label: `Memecah bagian ${chunkIndex + 1} dari ${totalChunks}...`,
-            detail: `Halaman ${startIdx + 1}-${endIdx}`,
-            percent: Math.round(((chunkIndex + 1) / totalChunks) * 85)
+            label: `Memecah bagian ${idx + 1} dari ${groups.length}...`,
+            detail: `${pageList.length} halaman`,
+            percent: Math.round(((idx + 1) / groups.length) * 85)
           });
 
           const partDoc = await PDFDocument.create();
-          const copied = await partDoc.copyPages(sourceDoc, indices);
+          const copied = await partDoc.copyPages(sourceDoc, pageList.map((p) => p - 1));
           copied.forEach((page) => partDoc.addPage(page));
           const partBytes = await partDoc.save();
-          const padStart = String(startIdx + 1).padStart(3, "0");
-          const padEnd = String(endIdx).padStart(3, "0");
-          const partName = chunkSize === 1
-            ? `${activeFile.baseName}_p${padStart}.pdf`
-            : `${activeFile.baseName}_p${padStart}-${padEnd}.pdf`;
-          zip.file(partName, partBytes);
+          const padIdx = String(idx + 1).padStart(3, "0");
+          zip.file(`${activeFile.baseName}_part${padIdx}.pdf`, partBytes);
         }
 
         renderProgressPanel(progressEl, { label: "Mengemas arsip ZIP...", percent: 95 });
@@ -344,9 +442,9 @@ function mountPageActionTool(container, mode) {
 
         renderResultPanel(resultEl, {
           title: "PDF berhasil dipecah",
-          subtitle: `${totalChunks} file PDF dikemas ke dalam ${zipName}.`,
+          subtitle: `${groups.length} file PDF dikemas ke dalam ${zipName}.`,
           metaItems: [
-            { label: "Jumlah File", value: `${totalChunks} PDF` },
+            { label: "Jumlah File", value: `${groups.length} PDF` },
             { label: "Halaman Sumber", value: `${activeFile.pageCount} hal` },
             { label: "Ukuran ZIP", value: formatBytes(zipBlob.size) }
           ],
@@ -368,7 +466,8 @@ function mountPageActionTool(container, mode) {
 
       const outBytes = await targetDoc.save();
       const outBlob = new Blob([outBytes], { type: "application/pdf" });
-      const outName = sanitizeFilename(`${activeFile.baseName}-${cfg.fileSuffix}.pdf`, `folioz-${cfg.fileSuffix}.pdf`, ".pdf");
+      const rawOutName = isExtract && extractNameInput?.value ? extractNameInput.value : `${activeFile.baseName}-${cfg.fileSuffix}.pdf`;
+      const outName = sanitizeFilename(rawOutName, `folioz-${cfg.fileSuffix}.pdf`, ".pdf");
 
       showSingleResult(outBlob, outName, plan.pages.length, cfg.resultTitle);
     } catch (err) {
@@ -414,8 +513,18 @@ function mountPageActionTool(container, mode) {
     renderResultPanel(resultEl, null);
   }
 
+  container.querySelectorAll('input[name="split-strategy"]').forEach((radio) => {
+    radio.addEventListener("change", () => {
+      splitStrategy = radio.value;
+      fixedBox?.classList.toggle("hidden", splitStrategy !== "fixed");
+      customBox?.classList.toggle("hidden", splitStrategy !== "custom");
+      updateValidation();
+    });
+  });
+
   rangeInput?.addEventListener("input", updateValidation);
   chunkSizeInput?.addEventListener("input", updateValidation);
+  customGroupsInput?.addEventListener("input", updateValidation);
   runBtn.addEventListener("click", runAction);
 
   return () => {

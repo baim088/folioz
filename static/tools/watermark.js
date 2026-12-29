@@ -18,19 +18,26 @@ import {
   stripExtension
 } from "/static/app.js";
 
-const COLOR_MAP = {
-  gray: [0.42, 0.46, 0.49],
-  dark: [0.13, 0.15, 0.16],
-  blue: [0, 0.4, 0.84],
-  red: [0.86, 0.21, 0.27]
+const COLOR_PRESETS = [
+  { hex: "#6B757D", label: "Abu-abu" },
+  { hex: "#212529", label: "Hitam" },
+  { hex: "#0066D6", label: "Biru" },
+  { hex: "#DC3545", label: "Merah" }
+];
+
+const TILE_DENSITY = {
+  dense: { grid: 4, padX: 40, padY: 50, minX: 130, minY: 110 },
+  medium: { grid: 3, padX: 70, padY: 90, minX: 180, minY: 150 },
+  sparse: { grid: 2, padX: 120, padY: 140, minX: 250, minY: 220 }
 };
 
-const COLOR_HEX = {
-  gray: "#6B757D",
-  dark: "#212529",
-  blue: "#0066D6",
-  red: "#DC3545"
-};
+function hexToRgbUnit(hex) {
+  const clean = String(hex || "#6B757D").replace(/^#/, "");
+  const full = clean.length === 3 ? clean.split("").map((c) => c + c).join("") : clean;
+  const num = Number.parseInt(full, 16);
+  if (Number.isNaN(num)) return [0.42, 0.46, 0.49];
+  return [((num >> 16) & 255) / 255, ((num >> 8) & 255) / 255, (num & 255) / 255];
+}
 
 export function mountWatermarkTool(container) {
   let activeFile = null;
@@ -38,6 +45,19 @@ export function mountWatermarkTool(container) {
   let wmType = "text";
   let logoAsset = null;
   let isProcessing = false;
+
+  const presetButtons = COLOR_PRESETS.map(
+    (item) => `
+      <button
+        type="button"
+        data-color-preset="${item.hex}"
+        aria-label="Pilih warna ${item.label}"
+        title="${item.label}"
+        class="h-8 w-8 rounded-sm border border-[#ADB5BD]"
+        style="background-color:${item.hex};"
+      ></button>
+    `
+  ).join("");
 
   container.innerHTML = `
     <div class="space-y-5">
@@ -72,20 +92,21 @@ export function mountWatermarkTool(container) {
                 <label for="wm-text" class="field-label">Teks watermark</label>
                 <input id="wm-text" type="text" value="RAHASIA" placeholder="Contoh: DRAFT, RAHASIA" class="field-input text-sm">
               </div>
-              <div class="grid grid-cols-2 gap-3">
+
+              <div class="grid grid-cols-[1fr_auto] items-end gap-3">
                 <div>
                   <label for="wm-font-size" class="field-label">Ukuran (pt)</label>
                   <input id="wm-font-size" type="number" min="12" max="120" value="44" class="field-input font-mono-tech text-sm">
                 </div>
                 <div>
                   <label for="wm-color" class="field-label">Warna</label>
-                  <select id="wm-color" class="field-select text-sm">
-                    <option value="gray" selected>Abu-abu</option>
-                    <option value="dark">Hitam</option>
-                    <option value="blue">Biru</option>
-                    <option value="red">Merah</option>
-                  </select>
+                  <input id="wm-color" type="color" value="#6B757D" class="h-[44px] w-[52px] rounded-sm border border-[#868E96] bg-surface p-1">
                 </div>
+              </div>
+
+              <div class="flex items-center gap-2">
+                ${presetButtons}
+                <span data-wm-color-hex class="font-mono-tech ml-auto text-xs text-muted">#6B757D</span>
               </div>
             </div>
 
@@ -108,26 +129,33 @@ export function mountWatermarkTool(container) {
             </div>
 
             <div class="space-y-3 border-t border-[#DEE2E6] pt-4">
-              <div class="grid grid-cols-2 gap-3">
-                <div>
-                  <label for="wm-position" class="field-label">Posisi</label>
-                  <select id="wm-position" class="field-select text-sm">
-                    <option value="center" selected>Tengah</option>
-                    <option value="tile">Pola Tile</option>
-                    <option value="top-left">Atas Kiri</option>
-                    <option value="top-right">Atas Kanan</option>
-                    <option value="bottom-left">Bawah Kiri</option>
-                    <option value="bottom-right">Bawah Kanan</option>
-                  </select>
+              <div>
+                <label for="wm-position" class="field-label">Posisi</label>
+                <select id="wm-position" class="field-select text-sm">
+                  <option value="center" selected>Tengah</option>
+                  <option value="tile">Pola Berulang (Tile)</option>
+                  <option value="top-left">Atas Kiri</option>
+                  <option value="top-right">Atas Kanan</option>
+                  <option value="bottom-left">Bawah Kiri</option>
+                  <option value="bottom-right">Bawah Kanan</option>
+                </select>
+              </div>
+
+              <div data-wm-density-wrap class="hidden">
+                <label for="wm-density" class="field-label">Kepadatan Pola Tile</label>
+                <select id="wm-density" class="field-select text-sm">
+                  <option value="dense">Rapat</option>
+                  <option value="medium" selected>Sedang</option>
+                  <option value="sparse">Longgar</option>
+                </select>
+              </div>
+
+              <div>
+                <div class="mb-1 flex items-center justify-between">
+                  <label for="wm-angle" class="text-sm font-medium text-ink">Sudut Kemiringan</label>
+                  <span data-wm-angle-val class="font-mono-tech text-xs text-muted">45°</span>
                 </div>
-                <div>
-                  <label for="wm-angle" class="field-label">Sudut</label>
-                  <select id="wm-angle" class="field-select text-sm">
-                    <option value="45" selected>45°</option>
-                    <option value="0">0°</option>
-                    <option value="-45">-45°</option>
-                  </select>
-                </div>
+                <input id="wm-angle" type="range" min="-90" max="90" step="5" value="45" class="w-full accent-[#0066D6]">
               </div>
 
               <div>
@@ -165,7 +193,8 @@ export function mountWatermarkTool(container) {
   const imagePanel = container.querySelector("[data-wm-image-panel]");
   const textInput = container.querySelector("#wm-text");
   const fontSizeInput = container.querySelector("#wm-font-size");
-  const colorSelect = container.querySelector("#wm-color");
+  const colorInput = container.querySelector("#wm-color");
+  const colorHexEl = container.querySelector("[data-wm-color-hex]");
   const logoInput = container.querySelector("#wm-logo-file");
   const logoPreviewWrap = container.querySelector("[data-wm-logo-preview]");
   const logoPreviewImg = container.querySelector("[data-wm-logo-img]");
@@ -173,7 +202,10 @@ export function mountWatermarkTool(container) {
   const scaleInput = container.querySelector("#wm-scale");
   const scaleValEl = container.querySelector("[data-wm-scale-val]");
   const positionSelect = container.querySelector("#wm-position");
-  const angleSelect = container.querySelector("#wm-angle");
+  const densityWrap = container.querySelector("[data-wm-density-wrap]");
+  const densitySelect = container.querySelector("#wm-density");
+  const angleInput = container.querySelector("#wm-angle");
+  const angleValEl = container.querySelector("[data-wm-angle-val]");
   const opacityInput = container.querySelector("#wm-opacity");
   const opacityValEl = container.querySelector("[data-wm-opacity-val]");
   const rangeInput = container.querySelector("#wm-range");
@@ -259,8 +291,9 @@ export function mountWatermarkTool(container) {
 
     const pxPerPt = state.displayWidth / state.pageWidthPt;
     const opacity = Number(opacityInput.value) / 100;
-    const cssRotate = -Number(angleSelect.value);
+    const cssRotate = -Number(angleInput.value);
     const position = positionSelect.value;
+    const density = TILE_DENSITY[densitySelect.value] || TILE_DENSITY.medium;
     const marginPx = Math.round(36 * pxPerPt);
 
     const posStyles = {
@@ -279,10 +312,11 @@ export function mountWatermarkTool(container) {
       }
       const fontSizePt = Math.max(12, Math.min(120, Number(fontSizeInput.value) || 44));
       const fontPx = Math.max(8, fontSizePt * pxPerPt);
-      const color = COLOR_HEX[colorSelect.value] || COLOR_HEX.gray;
+      const color = colorInput.value || "#6B757D";
 
       if (position === "tile") {
-        const cells = Array.from({ length: 9 })
+        const count = density.grid * density.grid;
+        const cells = Array.from({ length: count })
           .map(() => `
             <div class="flex items-center justify-center overflow-hidden">
               <span style="font-size:${fontPx.toFixed(1)}px;color:${color};opacity:${opacity};transform:rotate(${cssRotate}deg);font-weight:700;white-space:nowrap;line-height:1;">
@@ -291,7 +325,7 @@ export function mountWatermarkTool(container) {
             </div>
           `)
           .join("");
-        state.overlayEl.innerHTML = `<div class="grid h-full w-full grid-cols-3 grid-rows-3 p-2">${cells}</div>`;
+        state.overlayEl.innerHTML = `<div class="grid h-full w-full p-2" style="grid-template-columns:repeat(${density.grid},minmax(0,1fr));grid-template-rows:repeat(${density.grid},minmax(0,1fr));">${cells}</div>`;
         return;
       }
 
@@ -314,14 +348,15 @@ export function mountWatermarkTool(container) {
 
     const widthPct = Number(scaleInput.value);
     if (position === "tile") {
-      const cells = Array.from({ length: 9 })
+      const count = density.grid * density.grid;
+      const cells = Array.from({ length: count })
         .map(() => `
           <div class="flex items-center justify-center p-2">
             <img src="${logoAsset.objectUrl}" alt="" style="width:${Math.min(85, widthPct * 2)}%;opacity:${opacity};transform:rotate(${cssRotate}deg);object-fit:contain;">
           </div>
         `)
         .join("");
-      state.overlayEl.innerHTML = `<div class="grid h-full w-full grid-cols-3 grid-rows-3">${cells}</div>`;
+      state.overlayEl.innerHTML = `<div class="grid h-full w-full" style="grid-template-columns:repeat(${density.grid},minmax(0,1fr));grid-template-rows:repeat(${density.grid},minmax(0,1fr));">${cells}</div>`;
       return;
     }
 
@@ -392,8 +427,9 @@ export function mountWatermarkTool(container) {
       const { PDFDocument, StandardFonts, degrees, rgb } = ensurePdfLib();
       const pdfDoc = await PDFDocument.load(activeFile.bytes);
       const opacity = Number(opacityInput.value) / 100;
-      const angle = Number(angleSelect.value);
+      const angle = Number(angleInput.value);
       const position = positionSelect.value;
+      const density = TILE_DENSITY[densitySelect.value] || TILE_DENSITY.medium;
 
       const font = wmType === "text" ? await pdfDoc.embedFont(StandardFonts.HelveticaBold) : null;
       const embeddedImg = wmType === "image"
@@ -401,7 +437,7 @@ export function mountWatermarkTool(container) {
         : null;
 
       const fontSize = Math.max(12, Math.min(120, Number(fontSizeInput.value) || 44));
-      const [r, g, b] = COLOR_MAP[colorSelect.value] || COLOR_MAP.gray;
+      const [r, g, b] = hexToRgbUnit(colorInput.value);
       const textValue = textInput.value.trim();
       const imgScaleRatio = Number(scaleInput.value) / 100;
 
@@ -414,8 +450,8 @@ export function mountWatermarkTool(container) {
           const textH = fontSize;
 
           if (position === "tile") {
-            const stepX = Math.max(textW + 70, 180);
-            const stepY = Math.max(textH + 90, 150);
+            const stepX = Math.max(textW + density.padX, density.minX);
+            const stepY = Math.max(textH + density.padY, density.minY);
             for (let y = 40; y < pageH; y += stepY) {
               for (let x = 20; x < pageW; x += stepX) {
                 page.drawText(textValue, {
@@ -446,8 +482,8 @@ export function mountWatermarkTool(container) {
           const drawH = (embeddedImg.height / embeddedImg.width) * drawW;
 
           if (position === "tile") {
-            const stepX = Math.max(drawW + 60, 160);
-            const stepY = Math.max(drawH + 60, 160);
+            const stepX = Math.max(drawW + density.padX, density.minX);
+            const stepY = Math.max(drawH + density.padY, density.minY);
             for (let y = 30; y < pageH; y += stepY) {
               for (let x = 30; x < pageW; x += stepX) {
                 page.drawImage(embeddedImg, { x, y, width: drawW, height: drawH, opacity, rotate: degrees(angle) });
@@ -523,6 +559,20 @@ export function mountWatermarkTool(container) {
     });
   });
 
+  container.querySelectorAll("[data-color-preset]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const hex = btn.getAttribute("data-color-preset");
+      colorInput.value = hex;
+      colorHexEl.textContent = hex.toUpperCase();
+      updateWatermarkPreview();
+    });
+  });
+
+  colorInput.addEventListener("input", () => {
+    colorHexEl.textContent = colorInput.value.toUpperCase();
+    updateWatermarkPreview();
+  });
+
   logoInput.addEventListener("change", () => {
     const file = logoInput.files?.[0];
     if (!file) return;
@@ -545,17 +595,25 @@ export function mountWatermarkTool(container) {
     updateWatermarkPreview();
   });
 
+  angleInput.addEventListener("input", () => {
+    angleValEl.textContent = `${angleInput.value}°`;
+    updateWatermarkPreview();
+  });
+
   opacityInput.addEventListener("input", () => {
     opacityValEl.textContent = `${opacityInput.value}%`;
     updateWatermarkPreview();
   });
 
-  [textInput, fontSizeInput, rangeInput].forEach((el) => {
-    el.addEventListener("input", () => updateWatermarkPreview());
+  positionSelect.addEventListener("change", () => {
+    densityWrap.classList.toggle("hidden", positionSelect.value !== "tile");
+    updateWatermarkPreview();
   });
 
-  [colorSelect, positionSelect, angleSelect].forEach((el) => {
-    el.addEventListener("change", () => updateWatermarkPreview());
+  densitySelect.addEventListener("change", () => updateWatermarkPreview());
+
+  [textInput, fontSizeInput, rangeInput].forEach((el) => {
+    el.addEventListener("input", () => updateWatermarkPreview());
   });
 
   runBtn.addEventListener("click", applyWatermark);

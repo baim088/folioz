@@ -56,18 +56,63 @@ export function mountCropTool(container) {
             <div class="flex min-h-[380px] items-center justify-center bg-subtle p-5 sm:min-h-[460px] sm:p-6">
               <div data-crop-skeleton class="skeleton-shimmer h-[360px] w-[260px]"></div>
               <div data-crop-stage class="relative hidden max-w-full overflow-hidden border border-[#ADB5BD] bg-surface shadow-[0_2px_8px_rgba(0,0,0,0.06)]">
-                <img data-crop-img src="" alt="Pratinjau halaman PDF" class="block max-h-[500px] w-auto max-w-full select-none">
+                <img data-crop-img src="" alt="Pratinjau halaman PDF" class="block max-h-[500px] w-auto max-w-full select-none" draggable="false">
                 <div
                   data-crop-box
                   class="pointer-events-none absolute border-2 border-[#007BFF] bg-[#007BFF]/5"
                   style="top: 0; right: 0; bottom: 0; left: 0;"
-                ></div>
+                >
+                  <button
+                    type="button"
+                    data-crop-handle="top"
+                    aria-label="Geser batas potong atas"
+                    class="pointer-events-auto absolute inset-x-3 -top-2.5 flex h-5 cursor-ns-resize touch-none items-center justify-center bg-transparent p-0"
+                  >
+                    <span class="h-1.5 w-10 rounded-sm bg-[#0066D6] ring-1 ring-white"></span>
+                  </button>
+                  <button
+                    type="button"
+                    data-crop-handle="bottom"
+                    aria-label="Geser batas potong bawah"
+                    class="pointer-events-auto absolute inset-x-3 -bottom-2.5 flex h-5 cursor-ns-resize touch-none items-center justify-center bg-transparent p-0"
+                  >
+                    <span class="h-1.5 w-10 rounded-sm bg-[#0066D6] ring-1 ring-white"></span>
+                  </button>
+                  <button
+                    type="button"
+                    data-crop-handle="left"
+                    aria-label="Geser batas potong kiri"
+                    class="pointer-events-auto absolute inset-y-3 -left-2.5 flex w-5 cursor-ew-resize touch-none items-center justify-center bg-transparent p-0"
+                  >
+                    <span class="h-10 w-1.5 rounded-sm bg-[#0066D6] ring-1 ring-white"></span>
+                  </button>
+                  <button
+                    type="button"
+                    data-crop-handle="right"
+                    aria-label="Geser batas potong kanan"
+                    class="pointer-events-auto absolute inset-y-3 -right-2.5 flex w-5 cursor-ew-resize touch-none items-center justify-center bg-transparent p-0"
+                  >
+                    <span class="h-10 w-1.5 rounded-sm bg-[#0066D6] ring-1 ring-white"></span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
 
           <aside class="tool-config-panel folioz-card space-y-4 p-4 sm:p-5">
-            <h2 class="text-base font-semibold text-ink">Margin yang Dipotong (mm)</h2>
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-base font-semibold text-ink">Margin yang Dipotong (mm)</h2>
+              <button type="button" data-crop-reset class="btn-ghost min-h-[34px] px-2.5 py-1 text-xs">
+                Reset 0 mm
+              </button>
+            </div>
+            <p class="text-xs text-muted">Tarik garis biru pada pratinjau atau ubah nilai margin di bawah ini.</p>
+
+            <label class="flex cursor-pointer items-center gap-2 text-xs font-medium text-ink">
+              <input id="crop-lock-all" type="checkbox" class="h-4 w-4 rounded-sm border-[#868E96] accent-[#0066D6]">
+              <span>Samakan semua sisi</span>
+            </label>
+
             <div class="grid grid-cols-2 gap-3">
               <div>
                 <label for="crop-top" class="field-label">Atas (mm)</label>
@@ -122,12 +167,16 @@ export function mountCropTool(container) {
   const bottomInput = container.querySelector("#crop-bottom");
   const leftInput = container.querySelector("#crop-left");
   const rightInput = container.querySelector("#crop-right");
+  const lockAllCheckbox = container.querySelector("#crop-lock-all");
+  const resetMarginsBtn = container.querySelector("[data-crop-reset]");
   const rangeInput = container.querySelector("#crop-range");
   const rangeErrorEl = container.querySelector("[data-crop-range-error]");
   const dimInfoEl = container.querySelector("[data-crop-dim-info]");
   const runBtn = container.querySelector("[data-crop-run]");
   const progressEl = container.querySelector("[data-crop-progress]");
   const resultEl = container.querySelector("[data-crop-result]");
+  const marginInputs = { top: topInput, bottom: bottomInput, left: leftInput, right: rightInput };
+  let activeDrag = null;
 
   const dropzone = createDropzone(dzEl, {
     accept: ".pdf,application/pdf",
@@ -340,8 +389,84 @@ export function mountCropTool(container) {
     renderResultPanel(resultEl, null);
   }
 
-  [topInput, bottomInput, leftInput, rightInput].forEach((input) => {
-    input.addEventListener("input", updateOverlay);
+  function setAllMarginsMm(val) {
+    const safe = String(Math.max(0, Math.round(Number(val) || 0)));
+    Object.values(marginInputs).forEach((el) => {
+      el.value = safe;
+    });
+  }
+
+  Object.values(marginInputs).forEach((input) => {
+    input.addEventListener("input", () => {
+      if (lockAllCheckbox.checked) {
+        setAllMarginsMm(input.value);
+      }
+      updateOverlay();
+    });
+  });
+
+  lockAllCheckbox.addEventListener("change", () => {
+    if (lockAllCheckbox.checked) {
+      setAllMarginsMm(topInput.value);
+      updateOverlay();
+    }
+  });
+
+  resetMarginsBtn.addEventListener("click", () => {
+    setAllMarginsMm(0);
+    updateOverlay();
+  });
+
+  boxEl.querySelectorAll("[data-crop-handle]").forEach((handle) => {
+    handle.addEventListener("pointerdown", (event) => {
+      if (!preview) return;
+      const side = handle.getAttribute("data-crop-handle");
+      const rect = imgEl.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      event.preventDefault();
+      handle.setPointerCapture(event.pointerId);
+      activeDrag = {
+        side,
+        startX: event.clientX,
+        startY: event.clientY,
+        startMm: Math.max(0, Number(marginInputs[side].value) || 0),
+        rect
+      };
+    });
+
+    handle.addEventListener("pointermove", (event) => {
+      if (!activeDrag || !preview) return;
+      const { side, startX, startY, startMm, rect } = activeDrag;
+      const pageWidthMm = preview.pageWidthPt / MM_TO_PT;
+      const pageHeightMm = preview.pageHeightPt / MM_TO_PT;
+      const minRemainMm = 10;
+
+      let deltaMm = 0;
+      if (side === "top") deltaMm = ((event.clientY - startY) / rect.height) * pageHeightMm;
+      else if (side === "bottom") deltaMm = ((startY - event.clientY) / rect.height) * pageHeightMm;
+      else if (side === "left") deltaMm = ((event.clientX - startX) / rect.width) * pageWidthMm;
+      else if (side === "right") deltaMm = ((startX - event.clientX) / rect.width) * pageWidthMm;
+
+      if (lockAllCheckbox.checked) {
+        const maxUniform = Math.max(0, Math.floor((Math.min(pageWidthMm, pageHeightMm) - minRemainMm) / 2));
+        const clamped = Math.max(0, Math.min(maxUniform, Math.round(startMm + deltaMm)));
+        setAllMarginsMm(clamped);
+      } else {
+        const oppositeKey = { top: "bottom", bottom: "top", left: "right", right: "left" }[side];
+        const dimMm = side === "top" || side === "bottom" ? pageHeightMm : pageWidthMm;
+        const oppositeMm = Math.max(0, Number(marginInputs[oppositeKey].value) || 0);
+        const maxSide = Math.max(0, Math.floor(dimMm - oppositeMm - minRemainMm));
+        const clamped = Math.max(0, Math.min(maxSide, Math.round(startMm + deltaMm)));
+        marginInputs[side].value = String(clamped);
+      }
+      updateOverlay();
+    });
+
+    const endDrag = () => {
+      activeDrag = null;
+    };
+    handle.addEventListener("pointerup", endDrag);
+    handle.addEventListener("pointercancel", endDrag);
   });
 
   prevBtn.addEventListener("click", () => {

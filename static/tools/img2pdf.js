@@ -1,6 +1,7 @@
 import {
   bindDragReorder,
   bindOrderItemControls,
+  canvasToBlob,
   createDropzone,
   downloadBlob,
   embedAnyImageToPdf,
@@ -60,9 +61,9 @@ export function mountImg2PdfTool(container) {
               <div class="flex min-h-[340px] items-center justify-center bg-subtle p-5 sm:min-h-[380px]">
                 <div
                   data-i2p-paper
-                  class="flex items-center justify-center overflow-hidden rounded-sm border border-[#ADB5BD] bg-surface shadow-[0_2px_8px_rgba(0,0,0,0.06)] transition-all duration-200 ease-out"
+                  class="relative flex items-center justify-center overflow-hidden rounded-sm border border-[#ADB5BD] bg-surface shadow-[0_2px_8px_rgba(0,0,0,0.06)] transition-all duration-200 ease-out"
                 >
-                  <img data-i2p-paper-img src="" alt="Pratinjau tata letak gambar pada halaman PDF" class="max-h-full max-w-full object-contain">
+                  <img data-i2p-paper-img src="" alt="Pratinjau tata letak gambar pada halaman PDF" class="max-h-none max-w-none flex-none object-fill transition-transform duration-150 ease-out">
                 </div>
               </div>
             </div>
@@ -106,12 +107,17 @@ export function mountImg2PdfTool(container) {
             </div>
 
             <div>
-              <label for="i2p-margin" class="field-label">Margin Halaman</label>
-              <select id="i2p-margin" class="field-select text-sm">
-                <option value="0">Tanpa margin (0 mm)</option>
-                <option value="10" selected>Kecil (10 mm)</option>
-                <option value="20">Normal (20 mm)</option>
-              </select>
+              <label for="i2p-margin" class="field-label">Margin Halaman (mm)</label>
+              <input
+                id="i2p-margin"
+                type="number"
+                min="0"
+                max="50"
+                step="1"
+                value="10"
+                class="field-input font-mono-tech text-sm"
+              >
+              <p class="mt-1 text-xs text-muted">Rentang 0 sampai 50 mm. Gunakan 0 untuk penuh tanpa tepi.</p>
             </div>
 
             <div>
@@ -156,7 +162,7 @@ export function mountImg2PdfTool(container) {
   const listEl = container.querySelector("[data-i2p-list]");
   const pageSizeSelect = container.querySelector("#i2p-page-size");
   const orientationSelect = container.querySelector("#i2p-orientation");
-  const marginSelect = container.querySelector("#i2p-margin");
+  const marginInput = container.querySelector("#i2p-margin");
   const outputNameInput = container.querySelector("#i2p-output-name");
   const runBtn = container.querySelector("[data-i2p-run]");
   const progressEl = container.querySelector("[data-i2p-progress]");
@@ -193,6 +199,7 @@ export function mountImg2PdfTool(container) {
           size: file.size,
           width: dims.width,
           height: dims.height,
+          rotation: 0,
           objectUrl
         });
       } catch {
@@ -220,40 +227,49 @@ export function mountImg2PdfTool(container) {
     }
   }
 
+  function getMarginMm() {
+    const raw = Number(marginInput.value);
+    if (!Number.isFinite(raw)) return 10;
+    return Math.max(0, Math.min(50, raw));
+  }
+
   function updateSettingAvailability() {
     const isFit = pageSizeSelect.value === "fit";
     orientationSelect.disabled = isFit;
-    marginSelect.disabled = isFit;
+    marginInput.disabled = isFit;
   }
 
   function renderPaperPreview() {
     if (images.length === 0) return;
     previewIndex = Math.max(0, Math.min(previewIndex, images.length - 1));
     const item = images[previewIndex];
+    const swapped = item.rotation % 180 === 90;
+    const effW = swapped ? item.height : item.width;
+    const effH = swapped ? item.width : item.height;
 
     const sizeMode = pageSizeSelect.value;
     const orientation = orientationSelect.value;
-    const marginMm = Number(marginSelect.value);
+    const marginMm = getMarginMm();
 
     let paperW;
     let paperH;
-    let padX = 0;
-    let padY = 0;
+    let padRatioX = 0;
+    let padRatioY = 0;
     let orientLabel = "Sesuai gambar";
 
     if (sizeMode === "fit") {
-      paperW = item.width;
-      paperH = item.height;
+      paperW = effW;
+      paperH = effH;
     } else {
       const base = PAGE_SIZES[sizeMode] || PAGE_SIZES.a4;
-      const isLandscape = orientation === "landscape" || (orientation === "auto" && item.width > item.height);
+      const isLandscape = orientation === "landscape" || (orientation === "auto" && effW > effH);
       paperW = isLandscape ? base.height : base.width;
       paperH = isLandscape ? base.width : base.height;
       orientLabel = `${sizeMode.toUpperCase()} ${isLandscape ? "Landscape" : "Portrait"} | Margin ${marginMm} mm`;
 
       const marginPt = marginMm * (72 / 25.4);
-      padX = (marginPt / paperW) * 100;
-      padY = (marginPt / paperH) * 100;
+      padRatioX = Math.min(0.45, marginPt / paperW);
+      padRatioY = Math.min(0.45, marginPt / paperH);
     }
 
     const ratio = paperW / paperH;
@@ -266,13 +282,23 @@ export function mountImg2PdfTool(container) {
       boxH = maxW / ratio;
     }
 
+    const innerW = Math.max(12, boxW * (1 - padRatioX * 2));
+    const innerH = Math.max(12, boxH * (1 - padRatioY * 2));
+    const scale = Math.min(innerW / effW, innerH / effH);
+    const dispW = effW * scale;
+    const dispH = effH * scale;
+
     paperEl.style.width = `${Math.round(boxW)}px`;
     paperEl.style.height = `${Math.round(boxH)}px`;
-    paperEl.style.padding = `${padY.toFixed(2)}% ${padX.toFixed(2)}%`;
 
     paperImgEl.src = item.objectUrl;
+    paperImgEl.style.width = `${(swapped ? dispH : dispW).toFixed(1)}px`;
+    paperImgEl.style.height = `${(swapped ? dispW : dispH).toFixed(1)}px`;
+    paperImgEl.style.transform = `rotate(${item.rotation}deg)`;
+
+    const rotSuffix = item.rotation ? ` | Rotasi ${item.rotation}°` : "";
     prevNameEl.textContent = item.name;
-    prevMetaEl.textContent = `${orientLabel} | ${item.width} x ${item.height} px`;
+    prevMetaEl.textContent = `${orientLabel} | ${effW} x ${effH} px${rotSuffix}`;
 
     pagerEl.classList.toggle("hidden", images.length <= 1);
     pagerEl.classList.toggle("flex", images.length > 1);
@@ -323,13 +349,25 @@ export function mountImg2PdfTool(container) {
               width="48"
               height="48"
               class="h-12 w-12 shrink-0 rounded-sm border border-[#DEE2E6] bg-surface object-cover"
+              style="transform: rotate(${item.rotation}deg);"
             >
             <div class="min-w-0 flex-1">
               <p class="truncate text-sm font-medium text-ink" title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</p>
-              <p class="font-mono-tech text-xs text-muted-neutral">${item.width} x ${item.height} px | ${formatBytes(item.size)}</p>
+              <p class="font-mono-tech text-xs text-muted-neutral">${item.width} x ${item.height} px | ${formatBytes(item.size)}${item.rotation ? ` | ${item.rotation}°` : ""}</p>
             </div>
           </button>
-          ${renderOrderItemControls({ index: idx, total: images.length, label: item.name })}
+          <div class="flex shrink-0 items-center gap-1">
+            <button
+              type="button"
+              data-rotate-img="${idx}"
+              class="btn-ghost px-2 py-1 text-xs"
+              title="Putar 90 derajat"
+              aria-label="Putar ${escapeHtml(item.name)} 90 derajat"
+            >
+              <i data-lucide="rotate-cw" class="h-4 w-4" aria-hidden="true"></i>
+            </button>
+            ${renderOrderItemControls({ index: idx, total: images.length, label: item.name })}
+          </div>
         </li>
       `)
       .join("");
@@ -337,6 +375,16 @@ export function mountImg2PdfTool(container) {
     listEl.querySelectorAll("button[data-select-preview]").forEach((btn) => {
       btn.addEventListener("click", () => {
         previewIndex = Number(btn.getAttribute("data-select-preview"));
+        renderList();
+      });
+    });
+
+    listEl.querySelectorAll("button[data-rotate-img]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.getAttribute("data-rotate-img"));
+        if (!images[idx]) return;
+        images[idx].rotation = (images[idx].rotation + 90) % 360;
+        previewIndex = idx;
         renderList();
       });
     });
@@ -356,6 +404,23 @@ export function mountImg2PdfTool(container) {
     refreshIcons(listEl);
   }
 
+  async function embedImageWithRotation(pdfDoc, item) {
+    if (!item.rotation) {
+      return embedAnyImageToPdf(pdfDoc, item.file, item.objectUrl, item.name);
+    }
+    const { width, height, img } = await loadImageElement(item.objectUrl);
+    const swapped = item.rotation % 180 === 90;
+    const canvas = document.createElement("canvas");
+    canvas.width = swapped ? height : width;
+    canvas.height = swapped ? width : height;
+    const ctx = canvas.getContext("2d");
+    ctx.translate(canvas.width / 2, canvas.height / 2);
+    ctx.rotate((item.rotation * Math.PI) / 180);
+    ctx.drawImage(img, -width / 2, -height / 2);
+    const pngBlob = await canvasToBlob(canvas, "image/png");
+    return pdfDoc.embedPng(new Uint8Array(await pngBlob.arrayBuffer()));
+  }
+
   async function runConvert() {
     if (isProcessing || images.length === 0) return;
     isProcessing = true;
@@ -368,7 +433,7 @@ export function mountImg2PdfTool(container) {
       const pdfDoc = await PDFDocument.create();
       const sizeMode = pageSizeSelect.value;
       const orientation = orientationSelect.value;
-      const marginPt = Number(marginSelect.value) * (72 / 25.4);
+      const marginPt = getMarginMm() * (72 / 25.4);
 
       for (let i = 0; i < images.length; i += 1) {
         const item = images[i];
@@ -378,7 +443,7 @@ export function mountImg2PdfTool(container) {
           percent: Math.round(((i + 0.5) / images.length) * 90)
         });
 
-        const embedded = await embedAnyImageToPdf(pdfDoc, item.file, item.objectUrl, item.name);
+        const embedded = await embedImageWithRotation(pdfDoc, item);
 
         if (sizeMode === "fit") {
           const page = pdfDoc.addPage([embedded.width, embedded.height]);
@@ -452,11 +517,17 @@ export function mountImg2PdfTool(container) {
     renderList();
   }
 
-  [pageSizeSelect, orientationSelect, marginSelect].forEach((sel) => {
+  [pageSizeSelect, orientationSelect].forEach((sel) => {
     sel.addEventListener("change", () => {
       updateSettingAvailability();
       renderPaperPreview();
     });
+  });
+
+  marginInput.addEventListener("input", renderPaperPreview);
+  marginInput.addEventListener("change", () => {
+    marginInput.value = String(getMarginMm());
+    renderPaperPreview();
   });
 
   prevBtn.addEventListener("click", () => {
