@@ -1690,12 +1690,17 @@ function bindShellControls() {
   const closeBtn = document.getElementById("mobile-menu-close");
   const backdrop = document.getElementById("mobile-nav-backdrop");
   const megaDropdown = document.getElementById("all-tools-dropdown");
+  const scrollTopBtn = document.getElementById("footer-scroll-top");
   const searchInput = document.getElementById("home-tool-search");
   const searchReset = document.getElementById("home-search-reset");
 
   openBtn?.addEventListener("click", openMobileDrawer);
   closeBtn?.addEventListener("click", closeMobileDrawer);
   backdrop?.addEventListener("click", closeMobileDrawer);
+  scrollTopBtn?.addEventListener("click", () => {
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+  });
   document.querySelectorAll("#mobile-nav-drawer [data-mobile-nav-item]").forEach((el) => {
     el.addEventListener("click", closeMobileDrawer);
   });
