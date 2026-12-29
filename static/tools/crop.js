@@ -1,0 +1,365 @@
+import {
+  createDropzone,
+  downloadBlob,
+  ensurePdfLib,
+  formatBytes,
+  isPdfFile,
+  parsePageRanges,
+  refreshIcons,
+  renderFileSummaryCard,
+  renderPdfPagePreview,
+  renderProgressPanel,
+  renderResultPanel,
+  renderStatusBanner,
+  sanitizeFilename,
+  showToast,
+  stripExtension
+} from "/static/app.js";
+
+const MM_TO_PT = 72 / 25.4;
+
+export function mountCropTool(container) {
+  let activeFile = null;
+  let preview = null;
+  let previewToken = 0;
+  let isProcessing = false;
+
+  container.innerHTML = `
+    <div class="space-y-5">
+      <div data-crop-error></div>
+      <div data-crop-dropzone></div>
+
+      <section data-crop-workspace class="hidden space-y-5">
+        <div data-crop-summary></div>
+
+        <div class="grid grid-cols-1 gap-5 lg:grid-cols-[1.1fr_0.9fr]">
+          <div class="folioz-card p-4">
+            <div class="mb-3 flex items-center justify-between gap-2">
+              <p class="text-sm font-semibold text-ink">Pratinjau Area Potong</p>
+              <div class="flex items-center gap-1">
+                <button type="button" data-crop-prev class="btn-ghost px-2" aria-label="Halaman sebelumnya">
+                  <i data-lucide="chevron-left" class="h-4 w-4" aria-hidden="true"></i>
+                </button>
+                <span data-crop-page-label class="font-mono-tech text-xs text-muted">1 / 1</span>
+                <button type="button" data-crop-next class="btn-ghost px-2" aria-label="Halaman berikutnya">
+                  <i data-lucide="chevron-right" class="h-4 w-4" aria-hidden="true"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="flex min-h-[340px] items-center justify-center rounded-sm border border-[#DEE2E6] bg-subtle p-4">
+              <div data-crop-skeleton class="skeleton-shimmer h-[320px] w-[230px]"></div>
+              <div data-crop-stage class="relative hidden max-w-full overflow-hidden border border-[#ADB5BD] bg-surface">
+                <img data-crop-img src="" alt="Pratinjau halaman PDF" class="block max-h-[460px] w-auto max-w-full select-none">
+                <div
+                  data-crop-box
+                  class="pointer-events-none absolute border-2 border-[#007BFF] bg-[#007BFF]/5"
+                  style="top: 0; right: 0; bottom: 0; left: 0;"
+                ></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="folioz-card flex flex-col justify-between space-y-5 p-4 sm:p-5">
+            <div class="space-y-4">
+              <h2 class="text-base font-semibold text-ink">Margin yang Dipotong (mm)</h2>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label for="crop-top" class="field-label">Atas (mm)</label>
+                  <input id="crop-top" type="number" min="0" max="150" step="1" value="10" class="field-input font-mono-tech text-sm">
+                </div>
+                <div>
+                  <label for="crop-bottom" class="field-label">Bawah (mm)</label>
+                  <input id="crop-bottom" type="number" min="0" max="150" step="1" value="10" class="field-input font-mono-tech text-sm">
+                </div>
+                <div>
+                  <label for="crop-left" class="field-label">Kiri (mm)</label>
+                  <input id="crop-left" type="number" min="0" max="150" step="1" value="10" class="field-input font-mono-tech text-sm">
+                </div>
+                <div>
+                  <label for="crop-right" class="field-label">Kanan (mm)</label>
+                  <input id="crop-right" type="number" min="0" max="150" step="1" value="10" class="field-input font-mono-tech text-sm">
+                </div>
+              </div>
+
+              <div>
+                <label for="crop-range" class="field-label">Terapkan ke halaman (kosongkan untuk semua)</label>
+                <input id="crop-range" type="text" placeholder="Semua halaman, atau contoh: 1-3, 5" class="field-input font-mono-tech text-sm">
+                <p data-crop-range-error class="field-error hidden"></p>
+              </div>
+            </div>
+
+            <div class="space-y-2 border-t border-[#DEE2E6] pt-4">
+              <p data-crop-dim-info class="font-mono-tech text-xs text-muted"></p>
+              <button type="button" data-crop-run class="btn-primary w-full">
+                <i data-lucide="crop" class="h-4 w-4" aria-hidden="true"></i>
+                <span>Potong Halaman PDF</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div data-crop-progress></div>
+      <div data-crop-result></div>
+    </div>
+  `;
+
+  const errorEl = container.querySelector("[data-crop-error]");
+  const dzEl = container.querySelector("[data-crop-dropzone]");
+  const workspaceEl = container.querySelector("[data-crop-workspace]");
+  const summaryEl = container.querySelector("[data-crop-summary]");
+  const prevBtn = container.querySelector("[data-crop-prev]");
+  const nextBtn = container.querySelector("[data-crop-next]");
+  const pageLabel = container.querySelector("[data-crop-page-label]");
+  const skeletonEl = container.querySelector("[data-crop-skeleton]");
+  const stageEl = container.querySelector("[data-crop-stage]");
+  const imgEl = container.querySelector("[data-crop-img]");
+  const boxEl = container.querySelector("[data-crop-box]");
+  const topInput = container.querySelector("#crop-top");
+  const bottomInput = container.querySelector("#crop-bottom");
+  const leftInput = container.querySelector("#crop-left");
+  const rightInput = container.querySelector("#crop-right");
+  const rangeInput = container.querySelector("#crop-range");
+  const rangeErrorEl = container.querySelector("[data-crop-range-error]");
+  const dimInfoEl = container.querySelector("[data-crop-dim-info]");
+  const runBtn = container.querySelector("[data-crop-run]");
+  const progressEl = container.querySelector("[data-crop-progress]");
+  const resultEl = container.querySelector("[data-crop-result]");
+
+  const dropzone = createDropzone(dzEl, {
+    accept: ".pdf,application/pdf",
+    multiple: false,
+    title: "Tarik 1 file PDF untuk dipotong marginnya",
+    subtitle: "Atur jarak potong tiap sisi dan lihat area hasilnya langsung di pratinjau.",
+    buttonLabel: "Pilih File PDF",
+    hint: "Format: PDF",
+    validateFile: isPdfFile,
+    onError: (msg) => renderStatusBanner(errorEl, { type: "error", title: "File ditolak", detail: msg, dismissible: true }),
+    onFiles: handlePdfSelected
+  });
+
+  function clearPreview() {
+    if (preview?.url) URL.revokeObjectURL(preview.url);
+    preview = null;
+  }
+
+  async function loadPreviewPage(pageNum) {
+    if (!activeFile) return;
+    const token = ++previewToken;
+    skeletonEl.classList.remove("hidden");
+    stageEl.classList.add("hidden");
+
+    try {
+      const nextPreview = await renderPdfPagePreview(activeFile.bytes, pageNum, 520);
+      if (token !== previewToken) {
+        URL.revokeObjectURL(nextPreview.url);
+        return;
+      }
+      clearPreview();
+      preview = nextPreview;
+
+      imgEl.src = preview.url;
+      imgEl.width = preview.width;
+      imgEl.height = preview.height;
+      pageLabel.textContent = `${preview.pageNum} / ${preview.pageCount}`;
+      prevBtn.disabled = preview.pageNum <= 1;
+      nextBtn.disabled = preview.pageNum >= preview.pageCount;
+
+      skeletonEl.classList.add("hidden");
+      stageEl.classList.remove("hidden");
+      updateOverlay();
+    } catch {
+      skeletonEl.classList.add("hidden");
+      renderStatusBanner(errorEl, {
+        type: "error",
+        title: "Gagal memuat pratinjau halaman",
+        detail: "Pastikan dokumen PDF tidak terkunci atau rusak.",
+        dismissible: true
+      });
+    }
+  }
+
+  function getMarginsPt() {
+    return {
+      top: Math.max(0, Number(topInput.value) || 0) * MM_TO_PT,
+      bottom: Math.max(0, Number(bottomInput.value) || 0) * MM_TO_PT,
+      left: Math.max(0, Number(leftInput.value) || 0) * MM_TO_PT,
+      right: Math.max(0, Number(rightInput.value) || 0) * MM_TO_PT
+    };
+  }
+
+  function updateOverlay() {
+    if (!preview) return;
+    const m = getMarginsPt();
+    const remainW = preview.pageWidthPt - m.left - m.right;
+    const remainH = preview.pageHeightPt - m.top - m.bottom;
+
+    if (remainW < 24 || remainH < 24) {
+      dimInfoEl.textContent = "Area potong terlalu besar; kurangi nilai margin.";
+      dimInfoEl.classList.add("text-[#DC3545]");
+      runBtn.disabled = true;
+      return;
+    }
+
+    dimInfoEl.classList.remove("text-[#DC3545]");
+    dimInfoEl.textContent = `Area tersisa: ${(remainW / MM_TO_PT).toFixed(0)} x ${(remainH / MM_TO_PT).toFixed(0)} mm`;
+    runBtn.disabled = isProcessing;
+
+    boxEl.style.top = `${(m.top / preview.pageHeightPt) * 100}%`;
+    boxEl.style.bottom = `${(m.bottom / preview.pageHeightPt) * 100}%`;
+    boxEl.style.left = `${(m.left / preview.pageWidthPt) * 100}%`;
+    boxEl.style.right = `${(m.right / preview.pageWidthPt) * 100}%`;
+  }
+
+  async function handlePdfSelected(files) {
+    const file = files[0];
+    if (!file) return;
+    renderStatusBanner(errorEl, null);
+    renderResultPanel(resultEl, null);
+
+    try {
+      const { PDFDocument } = ensurePdfLib();
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const doc = await PDFDocument.load(bytes);
+      const pageCount = doc.getPageCount();
+
+      activeFile = {
+        name: file.name,
+        baseName: stripExtension(file.name),
+        size: file.size,
+        pageCount,
+        bytes
+      };
+
+      renderFileSummaryCard(summaryEl, {
+        filename: activeFile.name,
+        meta: `${pageCount} halaman | ${formatBytes(activeFile.size)}`,
+        onAction: resetAll
+      });
+      workspaceEl.classList.remove("hidden");
+      dropzone.setCompact(true);
+      refreshIcons(workspaceEl);
+      await loadPreviewPage(1);
+    } catch {
+      renderStatusBanner(errorEl, {
+        type: "error",
+        title: "Gagal membuka PDF",
+        detail: "File PDF mungkin terkunci kata sandi atau rusak.",
+        dismissible: true
+      });
+    }
+  }
+
+  async function runCrop() {
+    if (!activeFile || isProcessing) return;
+
+    const rawRange = rangeInput.value.trim();
+    let targetPages;
+    if (!rawRange) {
+      targetPages = Array.from({ length: activeFile.pageCount }, (_, i) => i + 1);
+      rangeInput.removeAttribute("aria-invalid");
+      rangeErrorEl.classList.add("hidden");
+    } else {
+      const parsed = parsePageRanges(rawRange, activeFile.pageCount);
+      if (parsed.error) {
+        rangeInput.setAttribute("aria-invalid", "true");
+        rangeErrorEl.textContent = parsed.error;
+        rangeErrorEl.classList.remove("hidden");
+        return;
+      }
+      targetPages = parsed.pages;
+      rangeInput.removeAttribute("aria-invalid");
+      rangeErrorEl.classList.add("hidden");
+    }
+
+    const m = getMarginsPt();
+    isProcessing = true;
+    runBtn.disabled = true;
+    renderStatusBanner(errorEl, null);
+    renderResultPanel(resultEl, null);
+    renderProgressPanel(progressEl, { label: "Memotong area halaman PDF...", percent: 55 });
+
+    try {
+      const { PDFDocument } = ensurePdfLib();
+      const pdfDoc = await PDFDocument.load(activeFile.bytes);
+
+      for (const pageNum of targetPages) {
+        const page = pdfDoc.getPage(pageNum - 1);
+        const box = page.getCropBox() || page.getMediaBox();
+        const nextW = box.width - m.left - m.right;
+        const nextH = box.height - m.top - m.bottom;
+        if (nextW < 24 || nextH < 24) {
+          throw new Error(`Margin terlalu besar untuk halaman ${pageNum}.`);
+        }
+        page.setCropBox(box.x + m.left, box.y + m.bottom, nextW, nextH);
+      }
+
+      renderProgressPanel(progressEl, { label: "Menyimpan file PDF...", percent: 90 });
+      const outBytes = await pdfDoc.save();
+      const blob = new Blob([outBytes], { type: "application/pdf" });
+      const filename = sanitizeFilename(`${activeFile.baseName}-cropped.pdf`, "folioz-cropped.pdf", ".pdf");
+
+      renderProgressPanel(progressEl, null);
+      renderResultPanel(resultEl, {
+        title: "Halaman PDF berhasil dipotong",
+        subtitle: `File ${filename} siap diunduh.`,
+        metaItems: [
+          { label: "Halaman Dipotong", value: `${targetPages.length} hal` },
+          { label: "Total Halaman", value: `${activeFile.pageCount} hal` },
+          { label: "Ukuran Hasil", value: formatBytes(blob.size) }
+        ],
+        downloadLabel: "Unduh PDF Hasil",
+        onDownload: () => downloadBlob(blob, filename),
+        onReset: resetAll
+      });
+
+      downloadBlob(blob, filename);
+      showToast("Pemotongan halaman PDF selesai.", "success");
+    } catch (err) {
+      renderProgressPanel(progressEl, null);
+      renderStatusBanner(errorEl, {
+        type: "error",
+        title: "Gagal memotong PDF",
+        detail: err?.message || "Periksa kembali nilai margin.",
+        dismissible: true
+      });
+    } finally {
+      isProcessing = false;
+      updateOverlay();
+    }
+  }
+
+  function resetAll() {
+    previewToken += 1;
+    clearPreview();
+    activeFile = null;
+    workspaceEl.classList.add("hidden");
+    dropzone.setCompact(false);
+    renderFileSummaryCard(summaryEl, null);
+    renderStatusBanner(errorEl, null);
+    renderProgressPanel(progressEl, null);
+    renderResultPanel(resultEl, null);
+  }
+
+  [topInput, bottomInput, leftInput, rightInput].forEach((input) => {
+    input.addEventListener("input", updateOverlay);
+  });
+
+  prevBtn.addEventListener("click", () => {
+    if (preview && preview.pageNum > 1) loadPreviewPage(preview.pageNum - 1);
+  });
+
+  nextBtn.addEventListener("click", () => {
+    if (preview && preview.pageNum < preview.pageCount) loadPreviewPage(preview.pageNum + 1);
+  });
+
+  runBtn.addEventListener("click", runCrop);
+
+  return () => {
+    previewToken += 1;
+    dropzone.destroy();
+    clearPreview();
+    activeFile = null;
+  };
+}
