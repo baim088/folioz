@@ -8,6 +8,14 @@ import { mountWatermarkTool } from "/static/tools/watermark.js";
 import { mountPageNumbersTool } from "/static/tools/page-numbers.js";
 import { mountCropTool } from "/static/tools/crop.js";
 import { mountSignTool } from "/static/tools/sign.js";
+import { mountCompareTool } from "/static/tools/compare.js";
+import {
+  mountExtractImagesTool,
+  mountPdfToExcelTool,
+  mountPdfToMdTool,
+  mountPdfToWordTool
+} from "/static/tools/pdf-convert.js";
+import { mountImageHdTool, mountImageProcessTool } from "/static/tools/image-tools.js";
 
 const PDFJS_WORKER_SRC = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
 
@@ -156,6 +164,17 @@ export const TOOL_REGISTRY = [
     mount: mountSignTool
   },
   {
+    id: "compare",
+    category: "Edit PDF",
+    name: "Compare PDF",
+    icon: "git-compare-arrows",
+    iconTone: "bg-[#F1F3F5] text-[#212529]",
+    featuredInNav: false,
+    description: "Bandingkan perbedaan teks antara dua versi dokumen PDF secara berdampingan.",
+    keywords: ["compare", "bandingkan", "diff", "perbedaan", "pdf"],
+    mount: mountCompareTool
+  },
+  {
     id: "img2pdf",
     category: "Konversi",
     name: "Image to PDF",
@@ -176,60 +195,76 @@ export const TOOL_REGISTRY = [
     description: "Ubah halaman PDF menjadi gambar JPG atau PNG dengan pilihan resolusi dan unduh massal ZIP.",
     keywords: ["pdf", "image", "gambar", "jpg", "png", "dpi", "zip", "konversi"],
     mount: mountPdf2ImgTool
-  }
-];
-
-const UPCOMING_TOOLS = [
-  {
-    category: "Edit PDF",
-    name: "Compare PDF",
-    icon: "git-compare-arrows",
-    description: "Bandingkan perbedaan teks antara dua versi dokumen PDF secara berdampingan.",
-    keywords: ["compare", "bandingkan", "diff", "pdf"]
   },
   {
+    id: "pdf-to-docx",
     category: "Konversi",
     name: "PDF to Word",
     icon: "file-text",
+    iconTone: "bg-[#EEF8F0] text-[#1E7E34]",
+    featuredInNav: false,
     description: "Ubah file PDF menjadi dokumen Word (.docx) agar mudah disunting kembali.",
-    keywords: ["word", "docx", "konversi", "pdf"]
+    keywords: ["word", "docx", "konversi", "pdf"],
+    mount: mountPdfToWordTool
   },
   {
+    id: "pdf-to-xlsx",
     category: "Konversi",
     name: "PDF to Excel",
     icon: "file-spreadsheet",
+    iconTone: "bg-[#EEF8F0] text-[#1E7E34]",
+    featuredInNav: false,
     description: "Ekstrak tabel dari dokumen PDF menjadi lembar kerja Excel (.xlsx).",
-    keywords: ["excel", "xlsx", "tabel", "konversi", "pdf"]
+    keywords: ["excel", "xlsx", "tabel", "konversi", "pdf"],
+    mount: mountPdfToExcelTool
   },
   {
+    id: "pdf-to-md",
     category: "Konversi",
     name: "PDF to Markdown",
     icon: "file-code",
+    iconTone: "bg-[#EEF8F0] text-[#1E7E34]",
+    featuredInNav: false,
     description: "Ubah isi dokumen PDF menjadi teks Markdown (.md) atau teks biasa (.txt).",
-    keywords: ["markdown", "md", "txt", "teks", "pdf"]
+    keywords: ["markdown", "md", "txt", "teks", "konversi", "pdf"],
+    mount: mountPdfToMdTool
   },
   {
+    id: "extract-images",
     category: "Konversi",
     name: "Extract Images",
     icon: "image-down",
+    iconTone: "bg-[#EEF8F0] text-[#1E7E34]",
+    featuredInNav: false,
     description: "Ambil semua gambar asli yang tertanam di dalam dokumen PDF ke dalam arsip ZIP.",
-    keywords: ["extract images", "ambil gambar", "gambar", "pdf"]
+    keywords: ["extract images", "ambil gambar", "gambar", "zip", "pdf"],
+    mount: mountExtractImagesTool
   },
   {
-    category: "Gambar",
-    name: "Image HD",
-    icon: "maximize-2",
-    description: "Tingkatkan ketajaman dan perbesar resolusi gambar hingga 2x atau 4x.",
-    keywords: ["image hd", "upscale", "hd", "resolusi", "gambar"]
-  },
-  {
+    id: "image-process",
     category: "Gambar",
     name: "Resize & Compress Image",
     icon: "sliders-horizontal",
+    iconTone: "bg-[#EEF8F0] text-[#1E7E34]",
+    featuredInNav: false,
     description: "Ubah dimensi, kompres ukuran, dan konversi format gambar JPG, PNG, atau WebP.",
-    keywords: ["resize", "compress", "convert", "gambar", "jpg", "png", "webp"]
+    keywords: ["resize", "compress", "convert", "gambar", "jpg", "png", "webp", "paste"],
+    mount: mountImageProcessTool
+  },
+  {
+    id: "image-hd",
+    category: "Gambar",
+    name: "Image HD",
+    icon: "maximize-2",
+    iconTone: "bg-[#EEF8F0] text-[#1E7E34]",
+    featuredInNav: false,
+    description: "Tingkatkan ketajaman dan perbesar resolusi gambar hingga 2x atau 4x.",
+    keywords: ["image hd", "upscale", "hd", "resolusi", "gambar", "paste"],
+    mount: mountImageHdTool
   }
 ];
+
+const UPCOMING_TOOLS = [];
 
 let activeRoute = "home";
 let activeCleanup = null;
@@ -461,13 +496,13 @@ export async function renderPdfPagePreview(bytes, pageNum = 1, targetWidth = 520
   }
 }
 
-export function postFormForFile(url, formData, fallbackFilename = "folioz-output.pdf", callbacks = {}) {
+function sendFormRequest(url, formData, responseType, callbacks = {}) {
   const { onUploadProgress, onProcessing } = callbacks;
 
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", url);
-    xhr.responseType = "blob";
+    xhr.responseType = responseType;
 
     xhr.upload.addEventListener("progress", (event) => {
       if (!event.lengthComputable || typeof onUploadProgress !== "function") return;
@@ -498,7 +533,7 @@ export function postFormForFile(url, formData, fallbackFilename = "folioz-output
       if (xhr.status < 200 || xhr.status >= 300) {
         let detail = "Terjadi kesalahan saat memproses file di server.";
         try {
-          const text = await xhr.response.text();
+          const text = responseType === "blob" ? await xhr.response.text() : xhr.responseText;
           const payload = JSON.parse(text);
           if (payload?.detail) detail = String(payload.detail);
         } catch {
@@ -508,14 +543,24 @@ export function postFormForFile(url, formData, fallbackFilename = "folioz-output
         return;
       }
 
-      const disposition = headers.get("content-disposition") || "";
-      const match = disposition.match(/filename\*?=(?:UTF-8''|"?)([^";]+)/i);
-      const filename = match ? decodeURIComponent(match[1].replace(/"$/g, "")) : fallbackFilename;
-      resolve({ blob: xhr.response, filename, headers });
+      resolve({ response: xhr.response, responseText: xhr.responseType === "text" ? xhr.responseText : "", headers });
     };
 
     xhr.send(formData);
   });
+}
+
+export async function postFormForFile(url, formData, fallbackFilename = "folioz-output.pdf", callbacks = {}) {
+  const { response, headers } = await sendFormRequest(url, formData, "blob", callbacks);
+  const disposition = headers.get("content-disposition") || "";
+  const match = disposition.match(/filename\*?=(?:UTF-8''|"?)([^";]+)/i);
+  const filename = match ? decodeURIComponent(match[1].replace(/"$/g, "")) : fallbackFilename;
+  return { blob: response, filename, headers };
+}
+
+export async function postFormForJson(url, formData, callbacks = {}) {
+  const { responseText, headers } = await sendFormRequest(url, formData, "text", callbacks);
+  return { data: JSON.parse(responseText), headers };
 }
 
 export function parsePageRanges(input, maxPages) {
