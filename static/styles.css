@@ -6,7 +6,7 @@
   --color-primary-hover: #0056b3;
   --color-primary-tint: #ebf3ff;
   --color-on-surface: #212529;
-  --color-muted: #6c757d;
+  --color-muted: #5c636a;
   --color-muted-on-neutral: #5c636a;
   --color-border: #dee2e6;
   --color-border-strong: #868e96;
@@ -258,7 +258,7 @@ select:disabled,
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 40px;
+  min-height: 44px;
   padding: 6px 8px;
   border-radius: var(--radius-sm);
   color: var(--color-on-surface);
@@ -324,17 +324,6 @@ select:disabled,
 
 .tool-hub-card:active {
   background-color: var(--color-neutral);
-}
-
-.tool-hub-card-upcoming {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 20px;
-  border: 1px dashed var(--color-border);
-  border-radius: var(--radius-sm);
-  background-color: var(--color-neutral);
-  color: var(--color-muted-on-neutral);
 }
 
 /* Inputs matching DESIGN.md */

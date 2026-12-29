@@ -270,8 +270,6 @@ export const TOOL_REGISTRY = [
   }
 ];
 
-const UPCOMING_TOOLS = [];
-
 let activeRoute = "home";
 let activeCleanup = null;
 let selectedCategory = "Semua";
@@ -650,8 +648,8 @@ export function showToast(message, type = "info") {
   toast.innerHTML = `
     <i data-lucide="${palette.icon}" class="mt-0.5 h-4 w-4 shrink-0 ${palette.iconClass}" aria-hidden="true"></i>
     <p class="flex-1 text-sm leading-snug">${escapeHtml(message)}</p>
-    <button type="button" class="ml-1 inline-flex h-6 w-6 items-center justify-center rounded-sm text-muted hover:bg-subtle hover:text-ink" aria-label="Tutup notifikasi">
-      <i data-lucide="x" class="h-3.5 w-3.5" aria-hidden="true"></i>
+    <button type="button" class="-my-1.5 -mr-1.5 ml-1 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-sm text-muted hover:bg-subtle hover:text-ink" aria-label="Tutup notifikasi">
+      <i data-lucide="x" class="h-4 w-4" aria-hidden="true"></i>
     </button>
   `;
 
@@ -701,7 +699,7 @@ export function renderStatusBanner(container, state) {
         ${state.detail ? `<p class="mt-0.5 text-sm">${escapeHtml(state.detail)}</p>` : ""}
       </div>
       ${state.dismissible ? `
-        <button type="button" data-dismiss-banner class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm hover:bg-black/5" aria-label="Tutup pesan">
+        <button type="button" data-dismiss-banner class="-my-1.5 -mr-1.5 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-sm hover:bg-black/5" aria-label="Tutup pesan">
           <i data-lucide="x" class="h-4 w-4" aria-hidden="true"></i>
         </button>
       ` : ""}
@@ -1541,8 +1539,6 @@ function renderHomeCategories() {
 function renderHomeGrid() {
   const gridEl = document.getElementById("home-tools-grid");
   const emptyEl = document.getElementById("home-search-empty");
-  const upcomingSection = document.getElementById("home-upcoming-section");
-  const upcomingGrid = document.getElementById("home-upcoming-grid");
   if (!gridEl || !emptyEl) return;
 
   const query = searchQuery.trim().toLowerCase();
@@ -1557,11 +1553,6 @@ function renderHomeGrid() {
     const matchesCategory = selectedCategory === "Semua" || tool.category === selectedCategory;
     return matchesCategory && matchesQuery(tool);
   });
-
-  const filteredUpcoming =
-    selectedCategory === "Semua"
-      ? UPCOMING_TOOLS.filter(matchesQuery)
-      : [];
 
   gridEl.classList.toggle("hidden", filteredActive.length === 0);
   gridEl.innerHTML = filteredActive
@@ -1579,28 +1570,7 @@ function renderHomeGrid() {
     .join("");
   refreshIcons(gridEl);
 
-  if (upcomingSection && upcomingGrid) {
-    upcomingSection.classList.toggle("hidden", filteredUpcoming.length === 0);
-    upcomingGrid.innerHTML = filteredUpcoming
-      .map((item) => `
-        <div class="tool-hub-card-upcoming" aria-disabled="true">
-          <div>
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex h-10 w-10 items-center justify-center rounded-sm border border-[#DEE2E6] bg-surface text-muted-neutral">
-                <i data-lucide="${item.icon}" class="h-5 w-5" aria-hidden="true"></i>
-              </div>
-              <span class="rounded-sm border border-[#DEE2E6] bg-surface px-2 py-0.5 text-[11px] font-medium text-muted-neutral">Segera Hadir</span>
-            </div>
-            <h3 class="mt-4 text-base font-semibold text-ink">${escapeHtml(item.name)}</h3>
-            <p class="mt-1.5 text-sm leading-relaxed text-muted-neutral">${escapeHtml(item.description)}</p>
-          </div>
-        </div>
-      `)
-      .join("");
-    refreshIcons(upcomingGrid);
-  }
-
-  emptyEl.classList.toggle("hidden", filteredActive.length > 0 || filteredUpcoming.length > 0);
+  emptyEl.classList.toggle("hidden", filteredActive.length > 0);
 }
 
 function navigateTo(route) {
@@ -1654,6 +1624,14 @@ function navigateTo(route) {
   window.scrollTo({ top: 0 });
 }
 
+function setBackgroundInert(isInert) {
+  [document.querySelector("header"), document.getElementById("main-content"), document.querySelector("footer")].forEach(
+    (el) => {
+      if (el) el.inert = isInert;
+    }
+  );
+}
+
 function openMobileDrawer() {
   const drawer = document.getElementById("mobile-nav-drawer");
   const backdrop = document.getElementById("mobile-nav-backdrop");
@@ -1665,6 +1643,7 @@ function openMobileDrawer() {
   drawer.classList.remove("translate-x-full");
   backdrop.classList.remove("hidden");
   openBtn.setAttribute("aria-expanded", "true");
+  setBackgroundInert(true);
   closeBtn?.focus();
 }
 
@@ -1678,6 +1657,7 @@ function closeMobileDrawer() {
   drawer.classList.add("translate-x-full");
   backdrop.classList.add("hidden");
   openBtn.setAttribute("aria-expanded", "false");
+  setBackgroundInert(false);
 
   if (wasOpen && lastFocusedBeforeDrawer instanceof HTMLElement) {
     lastFocusedBeforeDrawer.focus();
