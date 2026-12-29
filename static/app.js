@@ -814,6 +814,7 @@ export function createDropzone(container, options) {
 
   const inputId = `dz-input-${Math.random().toString(36).slice(2, 9)}`;
   let compact = false;
+  let unbindDropTarget = null;
 
   function syncWorkspaceState() {
     const workspaceView = document.getElementById("workspace-view");
@@ -900,6 +901,11 @@ export function createDropzone(container, options) {
   }
 
   function bindAreaEvents() {
+    if (typeof unbindDropTarget === "function") {
+      unbindDropTarget();
+      unbindDropTarget = null;
+    }
+
     const area = container.querySelector("[data-dz-area]");
     const input = container.querySelector(`#${inputId}`);
     const trigger = container.querySelector("[data-dz-trigger]");
@@ -911,29 +917,50 @@ export function createDropzone(container, options) {
       input.value = "";
     });
 
+    // In empty state, allow dropping files anywhere across the workspace view.
+    const dropTarget = !compact ? (document.getElementById("workspace-view") || area) : area;
     let dragDepth = 0;
-    area.addEventListener("dragenter", (event) => {
+
+    const isFileDrag = (event) => Array.from(event.dataTransfer?.types || []).includes("Files");
+
+    const onDragEnter = (event) => {
+      if (!isFileDrag(event)) return;
       event.preventDefault();
       dragDepth += 1;
       area.classList.add("is-dragover");
-    });
+    };
 
-    area.addEventListener("dragover", (event) => {
+    const onDragOver = (event) => {
+      if (!isFileDrag(event)) return;
       event.preventDefault();
       if (event.dataTransfer) event.dataTransfer.dropEffect = "copy";
-    });
+    };
 
-    area.addEventListener("dragleave", () => {
+    const onDragLeave = (event) => {
+      if (!isFileDrag(event)) return;
       dragDepth = Math.max(0, dragDepth - 1);
       if (dragDepth === 0) area.classList.remove("is-dragover");
-    });
+    };
 
-    area.addEventListener("drop", (event) => {
+    const onDrop = (event) => {
+      if (!isFileDrag(event)) return;
       event.preventDefault();
       dragDepth = 0;
       area.classList.remove("is-dragover");
       handleFileList(event.dataTransfer?.files);
-    });
+    };
+
+    dropTarget.addEventListener("dragenter", onDragEnter);
+    dropTarget.addEventListener("dragover", onDragOver);
+    dropTarget.addEventListener("dragleave", onDragLeave);
+    dropTarget.addEventListener("drop", onDrop);
+
+    unbindDropTarget = () => {
+      dropTarget.removeEventListener("dragenter", onDragEnter);
+      dropTarget.removeEventListener("dragover", onDragOver);
+      dropTarget.removeEventListener("dragleave", onDragLeave);
+      dropTarget.removeEventListener("drop", onDrop);
+    };
   }
 
   function handlePaste(event) {
@@ -965,6 +992,10 @@ export function createDropzone(container, options) {
       render();
     },
     destroy() {
+      if (typeof unbindDropTarget === "function") {
+        unbindDropTarget();
+        unbindDropTarget = null;
+      }
       if (enablePaste) {
         window.removeEventListener("paste", handlePaste);
       }
