@@ -141,6 +141,7 @@ export function mountPageNumbersTool(container) {
       renderFileSummaryCard(summaryEl, {
         filename: activeFile.name,
         meta: `${pageCount} halaman | ${formatBytes(activeFile.size)}`,
+        previewSource: activeFile.bytes,
         onAction: resetAll
       });
       workspaceEl.classList.remove("hidden");
@@ -255,6 +256,7 @@ export function mountPageNumbersTool(container) {
 
   return () => {
     dropzone.destroy();
+    renderFileSummaryCard(summaryEl, null);
     activeFile = null;
   };
 }

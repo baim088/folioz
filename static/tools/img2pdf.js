@@ -129,12 +129,18 @@ export function mountImg2PdfTool(container) {
     onFiles: handleAddImages
   });
 
-  async function handleAddImages(fileList) {
+  async function handleAddImages(fileList, helpers = {}) {
     renderStatusBanner(errorEl, null);
     renderResultPanel(resultEl, null);
 
     const failed = [];
-    for (const file of fileList) {
+    for (let i = 0; i < fileList.length; i += 1) {
+      const file = fileList[i];
+      helpers.setProgress?.({
+        label: `Memuat gambar ${i + 1} dari ${fileList.length}...`,
+        detail: `${file.name || "gambar"} (${formatBytes(file.size)})`,
+        percent: Math.round(((i + 0.5) / fileList.length) * 100)
+      });
       const objectUrl = URL.createObjectURL(file);
       try {
         const dims = await loadImageElement(objectUrl);

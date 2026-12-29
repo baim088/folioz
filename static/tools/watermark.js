@@ -199,6 +199,7 @@ export function mountWatermarkTool(container) {
       renderFileSummaryCard(summaryEl, {
         filename: activeFile.name,
         meta: `${pageCount} halaman | ${formatBytes(activeFile.size)}`,
+        previewSource: activeFile.bytes,
         onAction: resetAll
       });
       workspaceEl.classList.remove("hidden");
@@ -434,6 +435,7 @@ export function mountWatermarkTool(container) {
 
   return () => {
     dropzone.destroy();
+    renderFileSummaryCard(summaryEl, null);
     clearLogoAsset();
     activeFile = null;
   };

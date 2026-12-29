@@ -103,6 +103,7 @@ export function mountCompressTool(container) {
       renderFileSummaryCard(summaryEl, {
         filename: activeFile.name,
         meta: `Ukuran awal: ${formatBytes(activeFile.size)}`,
+        previewSource: activeFile,
         onAction: resetAll
       });
       workspaceEl.classList.remove("hidden");
@@ -117,8 +118,9 @@ export function mountCompressTool(container) {
     renderStatusBanner(errorEl, null);
     renderResultPanel(resultEl, null);
     renderProgressPanel(progressEl, {
-      label: "Mengompres dokumen PDF...",
-      detail: activeFile.name
+      label: "Mengunggah dokumen...",
+      detail: `${activeFile.name} (0%)`,
+      percent: 0
     });
 
     try {
@@ -128,7 +130,21 @@ export function mountCompressTool(container) {
       form.append("level", level);
 
       const fallbackName = `${stripExtension(activeFile.name)}-compressed.pdf`;
-      const { blob, filename, headers } = await postFormForFile("/api/pdf/compress", form, fallbackName);
+      const { blob, filename, headers } = await postFormForFile("/api/pdf/compress", form, fallbackName, {
+        onUploadProgress: ({ loaded, total, percent }) => {
+          renderProgressPanel(progressEl, {
+            label: "Mengunggah dokumen...",
+            detail: `${formatBytes(loaded)} / ${formatBytes(total)}`,
+            percent
+          });
+        },
+        onProcessing: () => {
+          renderProgressPanel(progressEl, {
+            label: "Mengompres dokumen PDF...",
+            detail: activeFile.name
+          });
+        }
+      });
 
       const originalSize = Number(headers.get("x-original-size")) || activeFile.size;
       const compressedSize = Number(headers.get("x-compressed-size")) || blob.size;
@@ -181,6 +197,7 @@ export function mountCompressTool(container) {
 
   return () => {
     dropzone.destroy();
+    renderFileSummaryCard(summaryEl, null);
     activeFile = null;
   };
 }
@@ -286,6 +303,8 @@ function mountSecurityTool(container, mode) {
       renderFileSummaryCard(summaryEl, {
         filename: activeFile.name,
         meta: formatBytes(activeFile.size),
+        icon: isProtect ? "file-text" : "lock",
+        previewSource: isProtect ? activeFile : null,
         onAction: resetAll
       });
       workspaceEl.classList.remove("hidden");
@@ -328,8 +347,9 @@ function mountSecurityTool(container, mode) {
     renderStatusBanner(errorEl, null);
     renderResultPanel(resultEl, null);
     renderProgressPanel(progressEl, {
-      label: isProtect ? "Mengunci dokumen PDF..." : "Membuka proteksi PDF...",
-      detail: activeFile.name
+      label: "Mengunggah dokumen...",
+      detail: `${activeFile.name} (0%)`,
+      percent: 0
     });
 
     try {
@@ -340,7 +360,21 @@ function mountSecurityTool(container, mode) {
       const endpoint = isProtect ? "/api/pdf/protect" : "/api/pdf/unlock";
       const suffix = isProtect ? "protected" : "unlocked";
       const fallbackName = `${stripExtension(activeFile.name)}-${suffix}.pdf`;
-      const { blob, filename, headers } = await postFormForFile(endpoint, form, fallbackName);
+      const { blob, filename, headers } = await postFormForFile(endpoint, form, fallbackName, {
+        onUploadProgress: ({ loaded, total, percent }) => {
+          renderProgressPanel(progressEl, {
+            label: "Mengunggah dokumen...",
+            detail: `${formatBytes(loaded)} / ${formatBytes(total)}`,
+            percent
+          });
+        },
+        onProcessing: () => {
+          renderProgressPanel(progressEl, {
+            label: isProtect ? "Mengunci dokumen PDF..." : "Membuka proteksi PDF...",
+            detail: activeFile.name
+          });
+        }
+      });
 
       renderProgressPanel(progressEl, null);
       const wasEncrypted = headers.get("x-was-encrypted");
@@ -398,6 +432,7 @@ function mountSecurityTool(container, mode) {
 
   return () => {
     dropzone.destroy();
+    renderFileSummaryCard(summaryEl, null);
     activeFile = null;
   };
 }

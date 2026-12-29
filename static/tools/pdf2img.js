@@ -143,6 +143,7 @@ export function mountPdf2ImgTool(container) {
       renderFileSummaryCard(summaryEl, {
         filename: activeFile.name,
         meta: `${pageCount} halaman | ${formatBytes(activeFile.size)}`,
+        previewSource: activeFile.bytes,
         onAction: resetAll
       });
 
@@ -399,6 +400,7 @@ export function mountPdf2ImgTool(container) {
 
   return () => {
     dropzone.destroy();
+    renderFileSummaryCard(summaryEl, null);
     clearOutputs();
     activeFile = null;
   };

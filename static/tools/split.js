@@ -150,6 +150,7 @@ function mountPageActionTool(container, mode) {
       renderFileSummaryCard(summaryEl, {
         filename: activeFile.name,
         meta: `${pageCount} halaman | ${formatBytes(activeFile.size)}`,
+        previewSource: activeFile.bytes,
         onAction: resetAll
       });
 
@@ -377,6 +378,7 @@ function mountPageActionTool(container, mode) {
 
   return () => {
     dropzone.destroy();
+    renderFileSummaryCard(summaryEl, null);
     activeFile = null;
   };
 }

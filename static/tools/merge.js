@@ -10,9 +10,11 @@ import {
   moveArrayItem,
   refreshIcons,
   renderOrderItemControls,
+  renderPdfPagePreview,
   renderProgressPanel,
   renderResultPanel,
   renderStatusBanner,
+  revokeObjectUrls,
   sanitizeFilename,
   showToast
 } from "/static/app.js";
@@ -20,6 +22,7 @@ import {
 export function mountMergeTool(container) {
   let items = [];
   let isProcessing = false;
+  let unmounted = false;
 
   container.innerHTML = `
     <div class="space-y-5">
@@ -88,7 +91,30 @@ export function mountMergeTool(container) {
     onFiles: handleAddFiles
   });
 
-  async function handleAddFiles(fileList) {
+  async function generateItemThumb(item) {
+    try {
+      const preview = await renderPdfPagePreview(item.bytes, 1, 96);
+      if (unmounted || !items.includes(item)) {
+        URL.revokeObjectURL(preview.url);
+        return;
+      }
+      item.thumbUrl = preview.url;
+      const img = listEl.querySelector(`img[data-item-id="${item.id}"]`);
+      const skel = listEl.querySelector(`[data-item-skel="${item.id}"]`);
+      if (img) {
+        img.src = preview.url;
+        img.classList.remove("hidden");
+      }
+      if (skel) skel.classList.add("hidden");
+    } catch {
+      const skel = listEl.querySelector(`[data-item-skel="${item.id}"]`);
+      const fallback = listEl.querySelector(`[data-item-fallback="${item.id}"]`);
+      if (skel) skel.classList.add("hidden");
+      if (fallback) fallback.classList.remove("hidden");
+    }
+  }
+
+  async function handleAddFiles(fileList, helpers = {}) {
     renderStatusBanner(errorEl, null);
     renderResultPanel(resultEl, null);
 
@@ -96,21 +122,34 @@ export function mountMergeTool(container) {
     try {
       pdfLib = ensurePdfLib();
     } catch (err) {
-      renderStatusBanner(errorEl, { type: "error", title: "Engine PDF belum siap", detail: err.message, dismissible: true });
+      renderStatusBanner(errorEl, { type: "error", title: "Komponen PDF belum siap", detail: err.message, dismissible: true });
       return;
     }
 
     const failed = [];
-    for (const file of fileList) {
+    const addedItems = [];
+
+    for (let i = 0; i < fileList.length; i += 1) {
+      const file = fileList[i];
+      helpers.setProgress?.({
+        label: `Memuat file ${i + 1} dari ${fileList.length}...`,
+        detail: `${file.name} (${formatBytes(file.size)})`,
+        percent: Math.round(((i + 0.5) / fileList.length) * 100)
+      });
+
       try {
         const bytes = new Uint8Array(await file.arrayBuffer());
         const doc = await pdfLib.PDFDocument.load(bytes);
-        items.push({
+        const entry = {
+          id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
           name: file.name,
           size: file.size,
           pageCount: doc.getPageCount(),
-          bytes
-        });
+          bytes,
+          thumbUrl: null
+        };
+        items.push(entry);
+        addedItems.push(entry);
       } catch {
         failed.push(file.name);
       }
@@ -120,12 +159,13 @@ export function mountMergeTool(container) {
       renderStatusBanner(errorEl, {
         type: "error",
         title: "Sebagian file tidak dapat dibaca",
-        detail: `File terkunci password atau rusak: ${failed.join(", ")}.`,
+        detail: `File terkunci kata sandi atau rusak: ${failed.join(", ")}.`,
         dismissible: true
       });
     }
 
     renderList();
+    addedItems.forEach((entry) => generateItemThumb(entry));
   }
 
   function handleMove(fromIndex, toIndex) {
@@ -170,6 +210,11 @@ export function mountMergeTool(container) {
             <span class="font-mono-tech flex h-7 w-7 shrink-0 items-center justify-center rounded-sm border border-[#DEE2E6] bg-surface text-xs font-medium text-muted">
               ${idx + 1}
             </span>
+            <div class="relative flex h-12 w-9 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-[#DEE2E6] bg-surface">
+              <div data-item-skel="${item.id}" class="skeleton-shimmer h-full w-full ${item.thumbUrl ? "hidden" : ""}"></div>
+              <img data-item-id="${item.id}" src="${item.thumbUrl || ""}" alt="Pratinjau ${escapeHtml(item.name)}" width="36" height="48" class="${item.thumbUrl ? "" : "hidden"} h-full w-full object-contain">
+              <i data-item-fallback="${item.id}" data-lucide="file-text" class="hidden h-4 w-4 text-muted" aria-hidden="true"></i>
+            </div>
             <div class="min-w-0 flex-1">
               <p class="truncate text-sm font-medium text-ink" title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</p>
               <p class="font-mono-tech text-xs text-muted-neutral">${item.pageCount} hal | ${formatBytes(item.size)}</p>
@@ -184,7 +229,8 @@ export function mountMergeTool(container) {
     bindOrderItemControls(listEl, {
       onMove: handleMove,
       onRemove: (idx) => {
-        items.splice(idx, 1);
+        const [removed] = items.splice(idx, 1);
+        if (removed?.thumbUrl) URL.revokeObjectURL(removed.thumbUrl);
         renderList();
       }
     });
@@ -228,7 +274,7 @@ export function mountMergeTool(container) {
         metaItems: [
           { label: "Total File", value: `${items.length} PDF` },
           { label: "Total Halaman", value: `${outPages} hal` },
-          { label: "Ukuran Output", value: formatBytes(blob.size) }
+          { label: "Ukuran Hasil", value: formatBytes(blob.size) }
         ],
         downloadLabel: "Unduh PDF Gabungan",
         onDownload: () => downloadBlob(blob, filename),
@@ -252,6 +298,7 @@ export function mountMergeTool(container) {
   }
 
   function resetAll() {
+    revokeObjectUrls(items.map((item) => item.thumbUrl));
     items = [];
     renderStatusBanner(errorEl, null);
     renderProgressPanel(progressEl, null);
@@ -263,7 +310,9 @@ export function mountMergeTool(container) {
   runBtn.addEventListener("click", runMerge);
 
   return () => {
+    unmounted = true;
     dropzone.destroy();
+    revokeObjectUrls(items.map((item) => item.thumbUrl));
     items = [];
   };
 }

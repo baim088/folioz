@@ -237,6 +237,8 @@ let selectedCategory = "Semua";
 let searchQuery = "";
 let pdfJsConfigured = false;
 let lastFocusedBeforeDrawer = null;
+const summaryThumbUrls = new WeakMap();
+const summaryRenderTokens = new WeakMap();
 
 export function refreshIcons(root = document) {
   if (window.lucide && typeof window.lucide.createIcons === "function") {
@@ -461,31 +463,61 @@ export async function renderPdfPagePreview(bytes, pageNum = 1, targetWidth = 520
   }
 }
 
-export async function postFormForFile(url, formData, fallbackFilename = "folioz-output.pdf") {
-  let response;
-  try {
-    response = await fetch(url, { method: "POST", body: formData });
-  } catch {
-    throw new Error("Server lokal tidak dapat dihubungi. Pastikan server Folioz sedang berjalan.");
-  }
+export function postFormForFile(url, formData, fallbackFilename = "folioz-output.pdf", callbacks = {}) {
+  const { onUploadProgress, onProcessing } = callbacks;
 
-  if (!response.ok) {
-    let detail = "Terjadi kesalahan saat memproses file di server.";
-    try {
-      const payload = await response.json();
-      if (payload?.detail) detail = String(payload.detail);
-    } catch {
-      // Keep generic fallback message if response body is not JSON.
-    }
-    throw new Error(detail);
-  }
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", url);
+    xhr.responseType = "blob";
 
-  const blob = await response.blob();
-  const disposition = response.headers.get("content-disposition") || "";
-  const match = disposition.match(/filename\*?=(?:UTF-8''|"?)([^";]+)/i);
-  const filename = match ? decodeURIComponent(match[1].replace(/"$/g, "")) : fallbackFilename;
+    xhr.upload.addEventListener("progress", (event) => {
+      if (!event.lengthComputable || typeof onUploadProgress !== "function") return;
+      const percent = Math.min(100, Math.round((event.loaded / event.total) * 100));
+      onUploadProgress({ loaded: event.loaded, total: event.total, percent });
+    });
 
-  return { blob, filename, headers: response.headers };
+    xhr.upload.addEventListener("load", () => {
+      if (typeof onProcessing === "function") onProcessing();
+    });
+
+    xhr.onerror = () => {
+      reject(new Error("Server lokal tidak dapat dihubungi. Pastikan server Folioz sedang berjalan."));
+    };
+
+    xhr.onload = async () => {
+      const headers = new Headers();
+      const rawHeaders = xhr.getAllResponseHeaders().trim();
+      if (rawHeaders) {
+        for (const line of rawHeaders.split(/[\r\n]+/)) {
+          const sepIdx = line.indexOf(":");
+          if (sepIdx > 0) {
+            headers.append(line.slice(0, sepIdx).trim(), line.slice(sepIdx + 1).trim());
+          }
+        }
+      }
+
+      if (xhr.status < 200 || xhr.status >= 300) {
+        let detail = "Terjadi kesalahan saat memproses file di server.";
+        try {
+          const text = await xhr.response.text();
+          const payload = JSON.parse(text);
+          if (payload?.detail) detail = String(payload.detail);
+        } catch {
+          // Keep generic fallback message if response body is not JSON.
+        }
+        reject(new Error(detail));
+        return;
+      }
+
+      const disposition = headers.get("content-disposition") || "";
+      const match = disposition.match(/filename\*?=(?:UTF-8''|"?)([^";]+)/i);
+      const filename = match ? decodeURIComponent(match[1].replace(/"$/g, "")) : fallbackFilename;
+      resolve({ blob: xhr.response, filename, headers });
+    };
+
+    xhr.send(formData);
+  });
 }
 
 export function parsePageRanges(input, maxPages) {
@@ -714,20 +746,42 @@ export function renderResultPanel(container, config) {
 
 export function renderFileSummaryCard(container, config) {
   if (!container) return;
+
+  const prevUrl = summaryThumbUrls.get(container);
+  if (prevUrl) {
+    URL.revokeObjectURL(prevUrl);
+    summaryThumbUrls.delete(container);
+  }
+  const token = (summaryRenderTokens.get(container) || 0) + 1;
+  summaryRenderTokens.set(container, token);
+
   if (!config) {
     container.innerHTML = "";
     return;
   }
 
+  const hasPreview = Boolean(config.previewSource);
+  const thumbHtml = hasPreview
+    ? `
+      <div data-summary-thumb class="relative flex h-16 w-12 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-[#DEE2E6] bg-subtle">
+        <div data-summary-skel class="skeleton-shimmer h-full w-full"></div>
+        <img data-summary-img src="" alt="Pratinjau halaman pertama ${escapeHtml(config.filename)}" width="48" height="64" class="hidden h-full w-full object-contain bg-surface">
+        <i data-summary-fallback data-lucide="${escapeHtml(config.icon || "file-text")}" class="hidden h-5 w-5 text-brand-fill" aria-hidden="true"></i>
+      </div>
+    `
+    : `
+      <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm border border-[#DEE2E6] bg-subtle text-brand-fill">
+        <i data-lucide="${escapeHtml(config.icon || "file-text")}" class="h-5 w-5" aria-hidden="true"></i>
+      </div>
+    `;
+
   container.innerHTML = `
     <div class="folioz-card flex flex-wrap items-center justify-between gap-3 p-4">
       <div class="flex min-w-0 items-center gap-3">
-        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm border border-[#DEE2E6] bg-subtle text-brand-fill">
-          <i data-lucide="${escapeHtml(config.icon || "file-text")}" class="h-5 w-5" aria-hidden="true"></i>
-        </div>
+        ${thumbHtml}
         <div class="min-w-0">
           <p class="truncate text-sm font-semibold text-ink" title="${escapeHtml(config.filename)}">${escapeHtml(config.filename)}</p>
-          <p class="font-mono-tech text-xs text-muted">${escapeHtml(config.meta)}</p>
+          <p class="font-mono-tech mt-0.5 text-xs text-muted">${escapeHtml(config.meta)}</p>
         </div>
       </div>
       ${config.onAction ? `
@@ -743,6 +797,33 @@ export function renderFileSummaryCard(container, config) {
     container.querySelector("[data-summary-action]")?.addEventListener("click", config.onAction);
   }
   refreshIcons(container);
+
+  if (hasPreview) {
+    (async () => {
+      try {
+        const bytes = config.previewSource instanceof Uint8Array
+          ? config.previewSource
+          : new Uint8Array(await config.previewSource.arrayBuffer());
+        const result = await renderPdfPagePreview(bytes, 1, 120);
+        if (summaryRenderTokens.get(container) !== token || !container.isConnected) {
+          URL.revokeObjectURL(result.url);
+          return;
+        }
+        summaryThumbUrls.set(container, result.url);
+        const img = container.querySelector("[data-summary-img]");
+        const skel = container.querySelector("[data-summary-skel]");
+        if (img) {
+          img.src = result.url;
+          img.classList.remove("hidden");
+        }
+        if (skel) skel.classList.add("hidden");
+      } catch {
+        if (summaryRenderTokens.get(container) !== token || !container.isConnected) return;
+        container.querySelector("[data-summary-skel]")?.classList.add("hidden");
+        container.querySelector("[data-summary-fallback]")?.classList.remove("hidden");
+      }
+    })();
+  }
 }
 
 export function renderOrderItemControls({ index, total, label }) {
@@ -814,6 +895,7 @@ export function createDropzone(container, options) {
 
   const inputId = `dz-input-${Math.random().toString(36).slice(2, 9)}`;
   let compact = false;
+  let loadingState = null;
   let unbindDropTarget = null;
 
   function syncWorkspaceState() {
@@ -825,6 +907,32 @@ export function createDropzone(container, options) {
 
   function render() {
     syncWorkspaceState();
+    if (loadingState) {
+      if (typeof unbindDropTarget === "function") {
+        unbindDropTarget();
+        unbindDropTarget = null;
+      }
+      const pct = Number.isFinite(loadingState.percent)
+        ? Math.max(0, Math.min(100, Math.round(loadingState.percent)))
+        : null;
+      container.innerHTML = `
+        <div role="status" aria-live="polite" class="mx-auto w-full max-w-lg rounded-sm border border-[#DEE2E6] bg-surface p-5 shadow-[0_2px_8px_rgba(0,0,0,0.06)]">
+          <div class="flex items-center justify-between gap-3">
+            <p class="truncate text-sm font-semibold text-ink">${escapeHtml(loadingState.label)}</p>
+            ${pct !== null ? `<span class="font-mono-tech shrink-0 text-xs font-medium text-muted">${pct}%</span>` : ""}
+          </div>
+          ${loadingState.detail ? `<p class="font-mono-tech mt-1 truncate text-xs text-muted">${escapeHtml(loadingState.detail)}</p>` : ""}
+          <div class="mt-3 h-1.5 w-full overflow-hidden rounded-sm bg-[#E9ECEF]">
+            ${pct !== null
+              ? `<div class="h-full bg-brand-fill transition-[width] duration-150 ease-out" style="width: ${pct}%"></div>`
+              : `<div class="skeleton-shimmer h-full w-full"></div>`
+            }
+          </div>
+        </div>
+      `;
+      return;
+    }
+
     if (compact) {
       container.innerHTML = `
         <div data-dz-area class="dropzone flex flex-wrap items-center justify-between gap-3 px-4 py-3">
@@ -864,7 +972,7 @@ export function createDropzone(container, options) {
     refreshIcons(container);
   }
 
-  function handleFileList(fileList) {
+  async function handleFileList(fileList) {
     const incoming = Array.from(fileList || []);
     if (incoming.length === 0) return;
 
@@ -896,7 +1004,29 @@ export function createDropzone(container, options) {
     }
 
     if (valid.length > 0 && typeof onFiles === "function") {
-      onFiles(multiple ? valid : [valid[0]]);
+      const selected = multiple ? valid : [valid[0]];
+      const totalSize = selected.reduce((sum, f) => sum + f.size, 0);
+      loadingState = {
+        label: selected.length === 1 ? "Memuat file..." : `Memuat ${selected.length} file...`,
+        detail: selected.length === 1
+          ? `${selected[0].name} (${formatBytes(selected[0].size)})`
+          : `${selected.length} file (${formatBytes(totalSize)})`,
+        percent: null
+      };
+      render();
+
+      try {
+        await onFiles(selected, {
+          setProgress(next) {
+            if (!loadingState) return;
+            loadingState = { ...loadingState, ...next };
+            render();
+          }
+        });
+      } finally {
+        loadingState = null;
+        render();
+      }
     }
   }
 
