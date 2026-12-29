@@ -936,9 +936,6 @@ function renderHomeGrid() {
           <h2 class="mt-4 text-base font-semibold text-ink">${escapeHtml(tool.name)}</h2>
           <p class="mt-1.5 text-sm leading-relaxed text-muted">${escapeHtml(tool.description)}</p>
         </div>
-        <div class="mt-4 border-t border-[#DEE2E6] pt-3 text-xs text-muted">
-          <span>${escapeHtml(tool.category)}</span>
-        </div>
       </a>
     `)
     .join("");
@@ -958,9 +955,6 @@ function renderHomeGrid() {
             </div>
             <h3 class="mt-4 text-base font-semibold text-ink">${escapeHtml(item.name)}</h3>
             <p class="mt-1.5 text-sm leading-relaxed text-muted-neutral">${escapeHtml(item.description)}</p>
-          </div>
-          <div class="mt-4 border-t border-[#DEE2E6] pt-3 text-xs">
-            <span>${escapeHtml(item.category)}</span>
           </div>
         </div>
       `)
