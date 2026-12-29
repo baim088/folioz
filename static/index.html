@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Folioz | Local PDF &amp; Image Toolbox</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ["Inter", "system-ui", "-apple-system", "sans-serif"],
+            mono: ["JetBrains Mono", "ui-monospace", "monospace"]
+          },
+          colors: {
+            brand: {
+              DEFAULT: "#007BFF",
+              fill: "#0066D6",
+              dark: "#0056B3",
+              tint: "#EBF3FF"
+            },
+            surface: "#FFFFFF",
+            subtle: "#F8F8F8",
+            ink: "#212529",
+            muted: "#6C757D",
+            "muted-neutral": "#5C636A",
+            success: "#28A745",
+            warning: "#FFC107",
+            danger: "#DC3545"
+          },
+          borderRadius: {
+            sm: "4px",
+            md: "8px",
+            lg: "12px"
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="stylesheet" href="/static/styles.css">
+  <script defer src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script type="module" src="/static/app.js"></script>
+</head>
+<body class="bg-surface text-ink min-h-[100dvh]">
+  <a href="#workspace-main" class="skip-link">Lewati ke area kerja</a>
+
+  <div class="flex min-h-[100dvh] w-full flex-col lg:flex-row">
+    <!-- Mobile & Tablet Sticky Header -->
+    <header class="sticky top-0 z-[100] flex items-center justify-between gap-3 border-b border-[#DEE2E6] bg-surface px-4 py-2.5 lg:hidden">
+      <div class="flex items-center gap-3 min-w-0">
+        <button
+          id="mobile-menu-open"
+          type="button"
+          class="btn-ghost border border-[#DEE2E6] px-3"
+          aria-expanded="false"
+          aria-controls="sidebar"
+          aria-label="Buka menu navigasi tool"
+        >
+          <i data-lucide="menu" class="h-5 w-5" aria-hidden="true"></i>
+          <span class="text-sm font-medium">Menu</span>
+        </button>
+        <div class="min-w-0">
+          <span class="block truncate text-base font-bold tracking-tight text-ink">Folioz</span>
+        </div>
+      </div>
+      <span id="mobile-active-tool" class="truncate text-sm font-medium text-muted">Merge PDF</span>
+    </header>
+
+    <!-- Mobile Backdrop Overlay -->
+    <div
+      id="sidebar-backdrop"
+      class="fixed inset-0 z-[200] hidden bg-[#212529]/35 lg:hidden"
+      aria-hidden="true"
+    ></div>
+
+    <!-- Left Navigation Sidebar -->
+    <aside
+      id="sidebar"
+      aria-label="Navigasi Folioz"
+      class="fixed inset-y-0 left-0 z-[300] flex w-[280px] -translate-x-full flex-col border-r border-[#DEE2E6] bg-subtle transition-transform duration-200 ease-out lg:sticky lg:top-0 lg:z-[100] lg:h-[100dvh] lg:w-[272px] lg:shrink-0 lg:translate-x-0"
+    >
+      <div class="sidebar-brand-row flex items-center justify-between gap-2 border-b border-[#DEE2E6] px-4 py-3.5">
+        <div class="sidebar-expanded-only min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="text-lg font-bold tracking-tight text-ink">Folioz</span>
+            <span class="font-mono-tech rounded-sm border border-[#DEE2E6] bg-surface px-1.5 py-0.5 text-[11px] font-medium text-muted">v1.0</span>
+          </div>
+          <p class="mt-0.5 text-xs text-muted-neutral">PDF &amp; Image Toolbox Lokal</p>
+        </div>
+
+        <button
+          id="desktop-sidebar-toggle"
+          type="button"
+          class="btn-ghost hidden lg:inline-flex"
+          aria-expanded="true"
+          aria-controls="sidebar"
+          aria-label="Ciutkan sidebar"
+          title="Ciutkan sidebar"
+        >
+          <i data-lucide="panel-left-close" class="h-4 w-4" aria-hidden="true"></i>
+        </button>
+
+        <button
+          id="mobile-menu-close"
+          type="button"
+          class="btn-ghost lg:hidden"
+          aria-label="Tutup menu navigasi"
+        >
+          <i data-lucide="x" class="h-5 w-5" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <!-- Tool Search -->
+      <div class="sidebar-expanded-only border-b border-[#DEE2E6] px-4 py-3">
+        <label for="tool-search" class="sr-only">Cari tool</label>
+        <div class="relative">
+          <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-neutral" aria-hidden="true"></i>
+          <input
+            id="tool-search"
+            type="search"
+            placeholder="Cari tool..."
+            autocomplete="off"
+            class="field-input pl-9 pr-3 text-sm"
+          >
+        </div>
+      </div>
+
+      <!-- Tool Categories -->
+      <nav aria-label="Daftar tool Folioz" class="flex-1 overflow-y-auto px-3 py-4">
+        <div id="sidebar-nav-groups" class="space-y-5"></div>
+
+        <div id="sidebar-search-empty" class="hidden rounded-sm border border-[#DEE2E6] bg-surface p-4 text-center">
+          <p class="text-sm font-medium text-ink">Tool tidak ditemukan</p>
+          <p class="mt-1 text-xs text-muted">Coba kata kunci lain seperti merge, split, rotate, atau image.</p>
+          <button id="sidebar-search-reset" type="button" class="btn-secondary mt-3 w-full text-xs">
+            Reset pencarian
+          </button>
+        </div>
+
+        <!-- Upcoming roadmap list (informational only, no dead links per R-24) -->
+        <details class="sidebar-expanded-only mt-6 rounded-sm border border-[#DEE2E6] bg-surface px-3 py-2.5">
+          <summary class="flex items-center justify-between text-xs font-semibold text-muted-neutral">
+            <span>Peta Fitur Fase 2 &amp; 3</span>
+            <i data-lucide="chevron-down" class="h-4 w-4" aria-hidden="true"></i>
+          </summary>
+          <ul class="mt-2.5 space-y-2 border-t border-[#DEE2E6] pt-2.5 text-xs text-muted">
+            <li class="flex items-center justify-between gap-2">
+              <span>Compress, Protect &amp; Unlock PDF</span>
+              <span class="font-mono-tech text-[11px] text-muted">Fase 2</span>
+            </li>
+            <li class="flex items-center justify-between gap-2">
+              <span>Watermark, Page Numbers &amp; Sign</span>
+              <span class="font-mono-tech text-[11px] text-muted">Fase 2</span>
+            </li>
+            <li class="flex items-center justify-between gap-2">
+              <span>PDF ke MD, Word, Excel &amp; Extract</span>
+              <span class="font-mono-tech text-[11px] text-muted">Fase 3</span>
+            </li>
+            <li class="flex items-center justify-between gap-2">
+              <span>Image HD &amp; Resize/Compress</span>
+              <span class="font-mono-tech text-[11px] text-muted">Fase 3</span>
+            </li>
+          </ul>
+        </details>
+      </nav>
+
+      <!-- Footer Status -->
+      <footer class="sidebar-expanded-only border-t border-[#DEE2E6] px-4 py-3 text-xs text-muted-neutral">
+        <div class="flex items-center gap-2">
+          <span id="server-status-dot" class="inline-block h-2 w-2 rounded-full bg-[#6C757D]" aria-hidden="true"></span>
+          <span id="server-status-text">Memeriksa server lokal...</span>
+        </div>
+        <p class="mt-1 text-[11px] text-muted-neutral">File Fase 1 diproses lokal di browser.</p>
+      </footer>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main id="workspace-main" tabindex="-1" class="flex-1 min-w-0 bg-surface">
+      <div class="mx-auto w-full max-w-[1080px] px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
+        <!-- Active Tool Header -->
+        <header class="mb-6 border-b border-[#DEE2E6] pb-5">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="min-w-0">
+              <p id="tool-category-label" class="text-xs font-medium text-muted">PDF Dasar</p>
+              <h1 id="tool-title" class="mt-1 text-2xl font-bold tracking-tight text-ink sm:text-[2rem]">Merge PDF</h1>
+              <p id="tool-description" class="mt-1.5 max-w-[68ch] text-sm text-muted sm:text-base">
+                Gabungkan beberapa dokumen PDF menjadi satu file berurutan langsung di browser.
+              </p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="tool-execution-badge" class="font-mono-tech inline-flex items-center gap-1.5 rounded-sm border border-[#DEE2E6] bg-subtle px-2.5 py-1 text-xs font-medium text-ink">
+                <i data-lucide="laptop" class="h-3.5 w-3.5 text-brand-fill" aria-hidden="true"></i>
+                <span>Client-Side</span>
+              </span>
+            </div>
+          </div>
+        </header>
+
+        <!-- Dynamic Tool Mount -->
+        <div id="tool-mount" class="view-fade"></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Live Toast Container -->
+  <div
+    id="toast-region"
+    aria-live="polite"
+    aria-atomic="true"
+    class="pointer-events-none fixed bottom-4 right-4 z-[500] flex max-w-sm flex-col gap-2"
+  ></div>
+</body>
+</html>
