@@ -201,13 +201,17 @@ select:disabled,
 .top-nav-link {
   display: inline-flex;
   align-items: center;
+  gap: 5px;
   min-height: 44px;
   padding: 0 12px;
   font-size: 0.875rem;
   font-weight: 500;
   color: var(--color-muted-on-neutral);
   text-decoration: none;
+  background-color: transparent;
+  border: 0;
   border-radius: var(--radius-sm);
+  white-space: nowrap;
   transition: color 200ms ease-out, background-color 200ms ease-out;
 }
 
@@ -216,9 +220,60 @@ select:disabled,
   background-color: var(--color-neutral);
 }
 
-.top-nav-link[aria-current="page"] {
+.top-nav-link[aria-current="page"],
+.top-nav-link[aria-expanded="true"] {
   background-color: #f1f3f5;
   color: var(--color-on-surface);
+  font-weight: 600;
+}
+
+.top-nav-chevron {
+  transition: transform 180ms ease-out;
+}
+
+.top-nav-link[aria-expanded="true"] .top-nav-chevron {
+  transform: rotate(180deg);
+}
+
+/* Mega dropdown for All Tools */
+.mega-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  z-index: var(--z-overlay);
+  width: min(1180px, calc(100vw - 2rem));
+  transform: translateX(-50%);
+  padding-top: 8px;
+}
+
+.mega-dropdown-panel {
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-hover);
+}
+
+.mega-tool-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  color: var(--color-on-surface);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color 150ms ease-out, color 150ms ease-out;
+}
+
+.mega-tool-link:hover {
+  background-color: var(--color-neutral);
+}
+
+.mega-tool-link[aria-current="page"] {
+  background-color: #f1f3f5;
   font-weight: 600;
 }
 
@@ -235,12 +290,11 @@ select:disabled,
   color: var(--color-on-surface);
   font-size: 0.875rem;
   font-weight: 500;
-  transition: background-color 200ms ease-out, border-color 200ms ease-out, color 200ms ease-out;
+  transition: background-color 200ms ease-out, border-color 200ms ease-out;
 }
 
-.filter-tab:hover {
+.filter-tab:hover:not([aria-pressed="true"]) {
   border-color: var(--color-primary);
-  color: var(--color-primary-fill);
 }
 
 .filter-tab[aria-pressed="true"] {

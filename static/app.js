@@ -19,6 +19,9 @@ import { mountImageHdTool, mountImageProcessTool } from "/static/tools/image-too
 
 const PDFJS_WORKER_SRC = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
 
+const CATEGORY_ORDER = ["Atur PDF", "Konversi", "Edit PDF", "Optimasi & Keamanan", "Gambar"];
+const NAV_FEATURED_IDS = ["merge", "split", "compress", "pdf-to-docx", "img2pdf"];
+
 export const TOOL_REGISTRY = [
   {
     id: "merge",
@@ -26,65 +29,9 @@ export const TOOL_REGISTRY = [
     name: "Merge PDF",
     icon: "files",
     iconTone: "bg-[#EBF3FF] text-[#0066D6]",
-    featuredInNav: true,
     description: "Gabungkan beberapa file PDF menjadi satu dokumen sesuai urutan yang Anda inginkan.",
     keywords: ["gabung", "merge", "satukan", "combine", "pdf"],
     mount: mountMergeTool
-  },
-  {
-    id: "split",
-    category: "Atur PDF",
-    name: "Split PDF",
-    icon: "scissors",
-    iconTone: "bg-[#EBF3FF] text-[#0066D6]",
-    featuredInNav: true,
-    description: "Pecah satu file PDF menjadi beberapa dokumen terpisah berdasarkan jumlah halaman.",
-    keywords: ["split", "pisah", "pecah", "potong", "zip", "pdf"],
-    mount: mountSplitTool
-  },
-  {
-    id: "extract",
-    category: "Atur PDF",
-    name: "Extract Pages",
-    icon: "file-output",
-    iconTone: "bg-[#EBF3FF] text-[#0066D6]",
-    featuredInNav: false,
-    description: "Ambil halaman tertentu dari dokumen PDF untuk disimpan sebagai file PDF baru.",
-    keywords: ["extract", "ambil", "pilih", "halaman", "pdf"],
-    mount: mountExtractTool
-  },
-  {
-    id: "remove",
-    category: "Atur PDF",
-    name: "Remove Pages",
-    icon: "file-minus",
-    iconTone: "bg-[#EBF3FF] text-[#0066D6]",
-    featuredInNav: false,
-    description: "Hapus halaman yang tidak diperlukan dari dokumen PDF dengan cepat.",
-    keywords: ["remove", "hapus", "buang", "halaman", "pdf"],
-    mount: mountRemoveTool
-  },
-  {
-    id: "organize",
-    category: "Atur PDF",
-    name: "Organize PDF",
-    icon: "layout-grid",
-    iconTone: "bg-[#EBF3FF] text-[#0066D6]",
-    featuredInNav: false,
-    description: "Atur ulang urutan halaman PDF lewat pratinjau visual atau buang halaman tertentu.",
-    keywords: ["organize", "urut", "susun", "atur", "halaman", "thumbnail", "pdf"],
-    mount: mountOrganizeTool
-  },
-  {
-    id: "rotate",
-    category: "Atur PDF",
-    name: "Rotate PDF",
-    icon: "rotate-cw",
-    iconTone: "bg-[#EBF3FF] text-[#0066D6]",
-    featuredInNav: true,
-    description: "Putar posisi halaman PDF 90, 180, atau 270 derajat secara satuan maupun sekaligus.",
-    keywords: ["rotate", "putar", "arah", "orientasi", "pdf"],
-    mount: mountRotateTool
   },
   {
     id: "compress",
@@ -92,10 +39,109 @@ export const TOOL_REGISTRY = [
     name: "Compress PDF",
     icon: "minimize-2",
     iconTone: "bg-[#FFF8E1] text-[#856404]",
-    featuredInNav: true,
     description: "Perkecil ukuran file PDF dengan tiga pilihan tingkat kompresi dan perbandingan ukuran.",
     keywords: ["compress", "kompres", "kecilkan", "ukuran", "hemat", "pdf"],
     mount: mountCompressTool
+  },
+  {
+    id: "split",
+    category: "Atur PDF",
+    name: "Split PDF",
+    icon: "scissors",
+    iconTone: "bg-[#EBF3FF] text-[#0066D6]",
+    description: "Pecah satu file PDF menjadi beberapa dokumen terpisah berdasarkan jumlah halaman.",
+    keywords: ["split", "pisah", "pecah", "potong", "zip", "pdf"],
+    mount: mountSplitTool
+  },
+  {
+    id: "img2pdf",
+    category: "Konversi",
+    name: "Image to PDF",
+    icon: "image-plus",
+    iconTone: "bg-[#EEF8F0] text-[#1E7E34]",
+    description: "Ubah gambar JPG, PNG, atau WebP menjadi satu dokumen PDF. Mendukung tempel lewat Ctrl+V.",
+    keywords: ["image", "gambar", "jpg", "png", "webp", "pdf", "konversi", "paste"],
+    mount: mountImg2PdfTool
+  },
+  {
+    id: "pdf-to-docx",
+    category: "Konversi",
+    name: "PDF to Word",
+    icon: "file-text",
+    iconTone: "bg-[#EEF8F0] text-[#1E7E34]",
+    description: "Ubah file PDF menjadi dokumen Word (.docx) agar mudah disunting kembali.",
+    keywords: ["word", "docx", "konversi", "pdf"],
+    mount: mountPdfToWordTool
+  },
+  {
+    id: "pdf2img",
+    category: "Konversi",
+    name: "PDF to Image",
+    icon: "images",
+    iconTone: "bg-[#EEF8F0] text-[#1E7E34]",
+    description: "Ubah halaman PDF menjadi gambar JPG atau PNG dengan pilihan resolusi dan unduh massal ZIP.",
+    keywords: ["pdf", "image", "gambar", "jpg", "png", "dpi", "zip", "konversi"],
+    mount: mountPdf2ImgTool
+  },
+  {
+    id: "rotate",
+    category: "Atur PDF",
+    name: "Rotate PDF",
+    icon: "rotate-cw",
+    iconTone: "bg-[#EBF3FF] text-[#0066D6]",
+    description: "Putar posisi halaman PDF 90, 180, atau 270 derajat secara satuan maupun sekaligus.",
+    keywords: ["rotate", "putar", "arah", "orientasi", "pdf"],
+    mount: mountRotateTool
+  },
+  {
+    id: "sign",
+    category: "Edit PDF",
+    name: "Sign PDF",
+    icon: "pen-tool",
+    iconTone: "bg-[#F1F3F5] text-[#212529]",
+    description: "Bubuhkan tanda tangan PNG transparan atau gambar langsung ke halaman dokumen PDF.",
+    keywords: ["sign", "tanda tangan", "ttd", "paraf", "pdf"],
+    mount: mountSignTool
+  },
+  {
+    id: "remove",
+    category: "Atur PDF",
+    name: "Remove Pages",
+    icon: "file-minus",
+    iconTone: "bg-[#EBF3FF] text-[#0066D6]",
+    description: "Hapus halaman yang tidak diperlukan dari dokumen PDF dengan cepat.",
+    keywords: ["remove", "hapus", "buang", "halaman", "pdf"],
+    mount: mountRemoveTool
+  },
+  {
+    id: "extract",
+    category: "Atur PDF",
+    name: "Extract Pages",
+    icon: "file-output",
+    iconTone: "bg-[#EBF3FF] text-[#0066D6]",
+    description: "Ambil halaman tertentu dari dokumen PDF untuk disimpan sebagai file PDF baru.",
+    keywords: ["extract", "ambil", "pilih", "halaman", "pdf"],
+    mount: mountExtractTool
+  },
+  {
+    id: "organize",
+    category: "Atur PDF",
+    name: "Organize PDF",
+    icon: "layout-grid",
+    iconTone: "bg-[#EBF3FF] text-[#0066D6]",
+    description: "Atur ulang urutan halaman PDF lewat pratinjau visual atau buang halaman tertentu.",
+    keywords: ["organize", "urut", "susun", "atur", "halaman", "thumbnail", "pdf"],
+    mount: mountOrganizeTool
+  },
+  {
+    id: "image-process",
+    category: "Gambar",
+    name: "Resize & Compress Image",
+    icon: "sliders-horizontal",
+    iconTone: "bg-[#EEF8F0] text-[#1E7E34]",
+    description: "Ubah dimensi, kompres ukuran, dan konversi format gambar JPG, PNG, atau WebP.",
+    keywords: ["resize", "compress", "convert", "gambar", "jpg", "png", "webp", "paste"],
+    mount: mountImageProcessTool
   },
   {
     id: "protect",
@@ -103,7 +149,6 @@ export const TOOL_REGISTRY = [
     name: "Protect PDF",
     icon: "lock",
     iconTone: "bg-[#FFF8E1] text-[#856404]",
-    featuredInNav: false,
     description: "Kunci dokumen PDF dengan kata sandi agar tidak dibuka sembarang orang.",
     keywords: ["protect", "kunci", "password", "sandi", "enkripsi", "pdf"],
     mount: mountProtectTool
@@ -114,7 +159,6 @@ export const TOOL_REGISTRY = [
     name: "Unlock PDF",
     icon: "unlock",
     iconTone: "bg-[#FFF8E1] text-[#856404]",
-    featuredInNav: false,
     description: "Hapus proteksi kata sandi dari dokumen PDF milik Anda agar mudah dibuka kembali.",
     keywords: ["unlock", "buka", "password", "sandi", "dekripsi", "pdf"],
     mount: mountUnlockTool
@@ -125,7 +169,6 @@ export const TOOL_REGISTRY = [
     name: "Watermark PDF",
     icon: "stamp",
     iconTone: "bg-[#F1F3F5] text-[#212529]",
-    featuredInNav: false,
     description: "Tambahkan tanda air berupa teks atau logo pada halaman dokumen PDF.",
     keywords: ["watermark", "tanda air", "logo", "teks", "stempel", "pdf"],
     mount: mountWatermarkTool
@@ -136,76 +179,9 @@ export const TOOL_REGISTRY = [
     name: "Page Numbers",
     icon: "hash",
     iconTone: "bg-[#F1F3F5] text-[#212529]",
-    featuredInNav: false,
     description: "Tambahkan nomor halaman secara otomatis dengan pilihan posisi dan format.",
     keywords: ["page numbers", "nomor halaman", "halaman", "penomoran", "pdf"],
     mount: mountPageNumbersTool
-  },
-  {
-    id: "crop",
-    category: "Edit PDF",
-    name: "Crop PDF",
-    icon: "crop",
-    iconTone: "bg-[#F1F3F5] text-[#212529]",
-    featuredInNav: false,
-    description: "Potong margin berlebih pada halaman PDF dengan pratinjau garis potong langsung.",
-    keywords: ["crop", "potong", "margin", "tepi", "pdf"],
-    mount: mountCropTool
-  },
-  {
-    id: "sign",
-    category: "Edit PDF",
-    name: "Sign PDF",
-    icon: "pen-tool",
-    iconTone: "bg-[#F1F3F5] text-[#212529]",
-    featuredInNav: false,
-    description: "Bubuhkan tanda tangan PNG transparan atau gambar langsung ke halaman dokumen PDF.",
-    keywords: ["sign", "tanda tangan", "ttd", "paraf", "pdf"],
-    mount: mountSignTool
-  },
-  {
-    id: "compare",
-    category: "Edit PDF",
-    name: "Compare PDF",
-    icon: "git-compare-arrows",
-    iconTone: "bg-[#F1F3F5] text-[#212529]",
-    featuredInNav: false,
-    description: "Bandingkan perbedaan teks antara dua versi dokumen PDF secara berdampingan.",
-    keywords: ["compare", "bandingkan", "diff", "perbedaan", "pdf"],
-    mount: mountCompareTool
-  },
-  {
-    id: "img2pdf",
-    category: "Konversi",
-    name: "Image to PDF",
-    icon: "image-plus",
-    iconTone: "bg-[#EEF8F0] text-[#1E7E34]",
-    featuredInNav: true,
-    description: "Ubah gambar JPG, PNG, atau WebP menjadi satu dokumen PDF. Mendukung tempel lewat Ctrl+V.",
-    keywords: ["image", "gambar", "jpg", "png", "webp", "pdf", "konversi", "paste"],
-    mount: mountImg2PdfTool
-  },
-  {
-    id: "pdf2img",
-    category: "Konversi",
-    name: "PDF to Image",
-    icon: "images",
-    iconTone: "bg-[#EEF8F0] text-[#1E7E34]",
-    featuredInNav: true,
-    description: "Ubah halaman PDF menjadi gambar JPG atau PNG dengan pilihan resolusi dan unduh massal ZIP.",
-    keywords: ["pdf", "image", "gambar", "jpg", "png", "dpi", "zip", "konversi"],
-    mount: mountPdf2ImgTool
-  },
-  {
-    id: "pdf-to-docx",
-    category: "Konversi",
-    name: "PDF to Word",
-    icon: "file-text",
-    iconTone: "bg-[#EEF8F0] text-[#1E7E34]",
-    featuredInNav: false,
-    description: "Ubah file PDF menjadi dokumen Word (.docx) agar mudah disunting kembali.",
-    keywords: ["word", "docx", "konversi", "pdf"],
-    mount: mountPdfToWordTool
   },
   {
     id: "pdf-to-xlsx",
@@ -213,43 +189,19 @@ export const TOOL_REGISTRY = [
     name: "PDF to Excel",
     icon: "file-spreadsheet",
     iconTone: "bg-[#EEF8F0] text-[#1E7E34]",
-    featuredInNav: false,
     description: "Ekstrak tabel dari dokumen PDF menjadi lembar kerja Excel (.xlsx).",
     keywords: ["excel", "xlsx", "tabel", "konversi", "pdf"],
     mount: mountPdfToExcelTool
   },
   {
-    id: "pdf-to-md",
-    category: "Konversi",
-    name: "PDF to Markdown",
-    icon: "file-code",
-    iconTone: "bg-[#EEF8F0] text-[#1E7E34]",
-    featuredInNav: false,
-    description: "Ubah isi dokumen PDF menjadi teks Markdown (.md) atau teks biasa (.txt).",
-    keywords: ["markdown", "md", "txt", "teks", "konversi", "pdf"],
-    mount: mountPdfToMdTool
-  },
-  {
-    id: "extract-images",
-    category: "Konversi",
-    name: "Extract Images",
-    icon: "image-down",
-    iconTone: "bg-[#EEF8F0] text-[#1E7E34]",
-    featuredInNav: false,
-    description: "Ambil semua gambar asli yang tertanam di dalam dokumen PDF ke dalam arsip ZIP.",
-    keywords: ["extract images", "ambil gambar", "gambar", "zip", "pdf"],
-    mount: mountExtractImagesTool
-  },
-  {
-    id: "image-process",
-    category: "Gambar",
-    name: "Resize & Compress Image",
-    icon: "sliders-horizontal",
-    iconTone: "bg-[#EEF8F0] text-[#1E7E34]",
-    featuredInNav: false,
-    description: "Ubah dimensi, kompres ukuran, dan konversi format gambar JPG, PNG, atau WebP.",
-    keywords: ["resize", "compress", "convert", "gambar", "jpg", "png", "webp", "paste"],
-    mount: mountImageProcessTool
+    id: "crop",
+    category: "Edit PDF",
+    name: "Crop PDF",
+    icon: "crop",
+    iconTone: "bg-[#F1F3F5] text-[#212529]",
+    description: "Potong margin berlebih pada halaman PDF dengan pratinjau garis potong langsung.",
+    keywords: ["crop", "potong", "margin", "tepi", "pdf"],
+    mount: mountCropTool
   },
   {
     id: "image-hd",
@@ -257,10 +209,39 @@ export const TOOL_REGISTRY = [
     name: "Image HD",
     icon: "maximize-2",
     iconTone: "bg-[#EEF8F0] text-[#1E7E34]",
-    featuredInNav: false,
     description: "Tingkatkan ketajaman dan perbesar resolusi gambar hingga 2x atau 4x.",
     keywords: ["image hd", "upscale", "hd", "resolusi", "gambar", "paste"],
     mount: mountImageHdTool
+  },
+  {
+    id: "extract-images",
+    category: "Konversi",
+    name: "Extract Images",
+    icon: "image-down",
+    iconTone: "bg-[#EEF8F0] text-[#1E7E34]",
+    description: "Ambil semua gambar asli yang tertanam di dalam dokumen PDF ke dalam arsip ZIP.",
+    keywords: ["extract images", "ambil gambar", "gambar", "zip", "pdf"],
+    mount: mountExtractImagesTool
+  },
+  {
+    id: "pdf-to-md",
+    category: "Konversi",
+    name: "PDF to Markdown",
+    icon: "file-code",
+    iconTone: "bg-[#EEF8F0] text-[#1E7E34]",
+    description: "Ubah isi dokumen PDF menjadi teks Markdown (.md) atau teks biasa (.txt).",
+    keywords: ["markdown", "md", "txt", "teks", "konversi", "pdf"],
+    mount: mountPdfToMdTool
+  },
+  {
+    id: "compare",
+    category: "Edit PDF",
+    name: "Compare PDF",
+    icon: "git-compare-arrows",
+    iconTone: "bg-[#F1F3F5] text-[#212529]",
+    description: "Bandingkan perbedaan teks antara dua versi dokumen PDF secara berdampingan.",
+    keywords: ["compare", "bandingkan", "diff", "perbedaan", "pdf"],
+    mount: mountCompareTool
   }
 ];
 
@@ -1290,12 +1271,92 @@ export function createDropzone(container, options) {
   };
 }
 
+let megaMenuOpen = false;
+let megaCloseTimer = null;
+let megaOpenedByHoverAt = 0;
+
+function setMegaMenuOpen(open, { restoreFocus = false, viaHover = false } = {}) {
+  const dropdown = document.getElementById("all-tools-dropdown");
+  const trigger = document.getElementById("all-tools-trigger");
+  if (!dropdown || !trigger) return;
+
+  if (megaCloseTimer) {
+    clearTimeout(megaCloseTimer);
+    megaCloseTimer = null;
+  }
+
+  megaMenuOpen = open;
+  if (open && viaHover) megaOpenedByHoverAt = Date.now();
+  dropdown.classList.toggle("hidden", !open);
+  trigger.setAttribute("aria-expanded", String(open));
+
+  if (!open && restoreFocus) {
+    trigger.focus();
+  }
+}
+
+function scheduleCloseMegaMenu() {
+  if (megaCloseTimer) clearTimeout(megaCloseTimer);
+  megaCloseTimer = setTimeout(() => {
+    setMegaMenuOpen(false);
+  }, 150);
+}
+
+function renderAllToolsDropdown() {
+  const dropdown = document.getElementById("all-tools-dropdown");
+  if (!dropdown) return;
+
+  const columnsHtml = CATEGORY_ORDER.map((category) => {
+    const tools = TOOL_REGISTRY.filter((tool) => tool.category === category);
+    const itemsHtml = tools
+      .map((tool) => `
+        <a
+          href="#${tool.id}"
+          data-mega-item
+          ${activeRoute === tool.id ? 'aria-current="page"' : ""}
+          class="mega-tool-link"
+        >
+          <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-sm ${tool.iconTone}">
+            <i data-lucide="${tool.icon}" class="h-4 w-4" aria-hidden="true"></i>
+          </span>
+          <span class="truncate">${escapeHtml(tool.name)}</span>
+        </a>
+      `)
+      .join("");
+
+    return `
+      <div class="min-w-0">
+        <p class="mb-2 px-2 text-xs font-semibold uppercase tracking-wide text-muted-neutral">${escapeHtml(category)}</p>
+        <div class="space-y-0.5">${itemsHtml}</div>
+      </div>
+    `;
+  }).join("");
+
+  dropdown.innerHTML = `
+    <div class="mega-dropdown-panel">
+      <div class="grid grid-cols-5 gap-4 p-5">${columnsHtml}</div>
+      <div class="flex items-center justify-between border-t border-[#DEE2E6] bg-subtle px-5 py-2.5 text-xs text-muted-neutral">
+        <span>${TOOL_REGISTRY.length} alat PDF dan gambar tersedia secara lokal.</span>
+        <a href="#home" data-mega-item class="font-semibold text-brand-fill no-underline hover:underline">
+          Lihat halaman semua alat
+        </a>
+      </div>
+    </div>
+  `;
+
+  dropdown.querySelectorAll("[data-mega-item]").forEach((link) => {
+    link.addEventListener("click", () => setMegaMenuOpen(false));
+  });
+  refreshIcons(dropdown);
+}
+
 function renderNavigation() {
   const topNav = document.getElementById("top-nav-links");
   const mobileNav = document.getElementById("mobile-nav-links");
 
   if (topNav) {
-    const featuredLinks = TOOL_REGISTRY.filter((tool) => tool.featuredInNav)
+    const featuredTools = NAV_FEATURED_IDS.map((id) => TOOL_REGISTRY.find((tool) => tool.id === id)).filter(Boolean);
+    const featuredLinks = featuredTools
       .map((tool) => `
         <a
           href="#${tool.id}"
@@ -1305,31 +1366,69 @@ function renderNavigation() {
       `)
       .join("");
 
+    const isOtherToolActive = activeRoute !== "home" && !NAV_FEATURED_IDS.includes(activeRoute);
+
     topNav.innerHTML = `${featuredLinks}
-      <a
-        href="#home"
+      <button
+        id="all-tools-trigger"
+        type="button"
         class="top-nav-link"
-        ${activeRoute === "home" ? 'aria-current="page"' : ""}
-      >Semua Alat</a>
+        aria-haspopup="true"
+        aria-expanded="${String(megaMenuOpen)}"
+        aria-controls="all-tools-dropdown"
+        ${activeRoute === "home" || isOtherToolActive ? 'aria-current="page"' : ""}
+      >
+        <span>Semua Alat</span>
+        <i data-lucide="chevron-down" class="top-nav-chevron h-4 w-4" aria-hidden="true"></i>
+      </button>
     `;
+
+    const trigger = document.getElementById("all-tools-trigger");
+    if (trigger) {
+      trigger.addEventListener("pointerenter", (event) => {
+        if (event.pointerType === "mouse") setMegaMenuOpen(true, { viaHover: true });
+      });
+      trigger.addEventListener("pointerleave", (event) => {
+        if (event.pointerType === "mouse") scheduleCloseMegaMenu();
+      });
+      trigger.addEventListener("click", (event) => {
+        event.stopPropagation();
+        if (megaMenuOpen && Date.now() - megaOpenedByHoverAt < 350) return;
+        setMegaMenuOpen(!megaMenuOpen);
+      });
+    }
+
+    refreshIcons(topNav);
+    renderAllToolsDropdown();
   }
 
   if (mobileNav) {
-    mobileNav.innerHTML = TOOL_REGISTRY.map((tool) => `
-      <a
-        href="#${tool.id}"
-        data-mobile-nav-item
-        ${activeRoute === tool.id ? 'aria-current="page"' : ""}
-        class="flex min-h-[44px] items-center gap-2.5 rounded-sm px-3 py-2 text-sm no-underline ${
-          activeRoute === tool.id
-            ? "bg-[#F1F3F5] font-semibold text-ink"
-            : "font-medium text-muted-neutral hover:bg-subtle hover:text-ink"
-        }"
-      >
-        <i data-lucide="${tool.icon}" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
-        <span>${escapeHtml(tool.name)}</span>
-      </a>
-    `).join("");
+    mobileNav.innerHTML = CATEGORY_ORDER.map((category) => {
+      const items = TOOL_REGISTRY.filter((tool) => tool.category === category)
+        .map((tool) => `
+          <a
+            href="#${tool.id}"
+            data-mobile-nav-item
+            ${activeRoute === tool.id ? 'aria-current="page"' : ""}
+            class="flex min-h-[44px] items-center gap-2.5 rounded-sm px-3 py-2 text-sm no-underline ${
+              activeRoute === tool.id
+                ? "bg-[#F1F3F5] font-semibold text-ink"
+                : "font-medium text-muted-neutral hover:bg-subtle hover:text-ink"
+            }"
+          >
+            <i data-lucide="${tool.icon}" class="h-4 w-4 shrink-0" aria-hidden="true"></i>
+            <span>${escapeHtml(tool.name)}</span>
+          </a>
+        `)
+        .join("");
+
+      return `
+        <div class="pt-2 first:pt-0">
+          <p class="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-neutral">${escapeHtml(category)}</p>
+          <div class="space-y-0.5">${items}</div>
+        </div>
+      `;
+    }).join("");
 
     mobileNav.querySelectorAll("[data-mobile-nav-item]").forEach((link) => {
       link.addEventListener("click", closeMobileDrawer);
@@ -1342,7 +1441,7 @@ function renderHomeCategories() {
   const tabsEl = document.getElementById("home-category-tabs");
   if (!tabsEl) return;
 
-  const categories = ["Semua", ...new Set(TOOL_REGISTRY.map((tool) => tool.category))];
+  const categories = ["Semua", ...CATEGORY_ORDER];
   tabsEl.innerHTML = categories
     .map((category) => `
       <button
@@ -1429,6 +1528,7 @@ function renderHomeGrid() {
 }
 
 function navigateTo(route) {
+  setMegaMenuOpen(false);
   const normalized = (route || "home").replace(/^#/, "") || "home";
   const tool = TOOL_REGISTRY.find((entry) => entry.id === normalized);
 
@@ -1511,6 +1611,7 @@ function bindShellControls() {
   const openBtn = document.getElementById("mobile-menu-open");
   const closeBtn = document.getElementById("mobile-menu-close");
   const backdrop = document.getElementById("mobile-nav-backdrop");
+  const megaDropdown = document.getElementById("all-tools-dropdown");
   const searchInput = document.getElementById("home-tool-search");
   const searchReset = document.getElementById("home-search-reset");
 
@@ -1521,8 +1622,27 @@ function bindShellControls() {
     el.addEventListener("click", closeMobileDrawer);
   });
 
+  megaDropdown?.addEventListener("pointerenter", (event) => {
+    if (event.pointerType === "mouse" && megaCloseTimer) {
+      clearTimeout(megaCloseTimer);
+      megaCloseTimer = null;
+    }
+  });
+
+  megaDropdown?.addEventListener("pointerleave", (event) => {
+    if (event.pointerType === "mouse") scheduleCloseMegaMenu();
+  });
+
+  document.addEventListener("click", (event) => {
+    if (!megaMenuOpen) return;
+    const trigger = document.getElementById("all-tools-trigger");
+    if (megaDropdown?.contains(event.target) || trigger?.contains(event.target)) return;
+    setMegaMenuOpen(false);
+  });
+
   window.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
+      if (megaMenuOpen) setMegaMenuOpen(false, { restoreFocus: true });
       closeMobileDrawer();
     }
   });

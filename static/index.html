@@ -53,27 +53,25 @@
 
   <!-- Top Navigation Bar -->
   <header class="sticky top-0 z-[100] border-b border-[#DEE2E6] bg-surface">
-    <div class="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-6 px-4 sm:px-6">
-      <div class="flex items-center gap-8 min-w-0">
-        <a
-          href="#home"
-          id="brand-home-link"
-          class="inline-flex min-h-[44px] items-center text-xl font-bold tracking-tight text-ink no-underline transition-colors duration-200 hover:text-brand-fill"
-          aria-label="Folioz Beranda"
-        >
-          <span>Folioz</span>
-        </a>
+    <div class="relative mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-4 px-4 sm:px-6 lg:grid lg:grid-cols-[1fr_auto_1fr]">
+      <a
+        href="#home"
+        id="brand-home-link"
+        class="inline-flex min-h-[44px] items-center justify-self-start text-xl font-bold tracking-tight text-ink no-underline transition-colors duration-200 hover:text-brand-fill"
+        aria-label="Folioz Beranda"
+      >
+        <span>Folioz</span>
+      </a>
 
-        <nav aria-label="Navigasi alat utama" class="hidden items-center gap-1 lg:flex">
-          <div id="top-nav-links" class="flex items-center gap-1"></div>
-        </nav>
-      </div>
+      <nav aria-label="Navigasi alat utama" class="hidden items-center justify-center justify-self-center lg:flex">
+        <div id="top-nav-links" class="flex items-center gap-1"></div>
+      </nav>
 
-      <div class="flex items-center">
+      <div class="flex items-center justify-self-end lg:hidden">
         <button
           id="mobile-menu-open"
           type="button"
-          class="btn-ghost border border-[#DEE2E6] px-3 lg:hidden"
+          class="btn-ghost border border-[#DEE2E6] px-3"
           aria-expanded="false"
           aria-controls="mobile-nav-drawer"
           aria-label="Buka menu navigasi"
@@ -83,6 +81,13 @@
         </button>
       </div>
     </div>
+
+    <div
+      id="all-tools-dropdown"
+      role="region"
+      aria-label="Daftar semua alat berdasarkan kategori"
+      class="mega-dropdown hidden"
+    ></div>
   </header>
 
   <!-- Mobile Backdrop & Drawer -->
