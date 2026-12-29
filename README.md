@@ -4,7 +4,7 @@ Folioz adalah aplikasi web lokal untuk mengolah file PDF dan gambar langsung di 
 
 Spesifikasi fitur berada di `PRD-folioz.md` dan acuan token visual berada di `DESIGN.md`.
 
-## Daftar Fitur (22 Alat Aktif)
+## Daftar Fitur (24 Alat Aktif)
 
 Folioz memakai arsitektur hybrid agar tetap ringan di mesin harian (target RAM backend idle 40-110 MB dengan `--workers 1`), tanpa LibreOffice, Chromium/Playwright, atau PyTorch.
 
@@ -33,8 +33,10 @@ Diproses secara lokal pada `127.0.0.1` dengan penghapusan otomatis seluruh file 
 18. **PDF to Excel**: Ekstrak tabel dari halaman PDF menjadi lembar kerja `.xlsx`.
 19. **PDF to Markdown**: Ekstrak isi dokumen PDF ke format teks `.md` beserta pratinjau dan tombol salin.
 20. **Extract Images**: Ambil semua gambar tertanam dari PDF dalam arsip `.zip`.
-21. **Resize & Compress**: Ubah dimensi, kualitas, dan konversi format gambar (JPG, PNG, WebP) secara massal.
-22. **Image HD**: Tingkatkan resolusi gambar 2x atau 4x secara lokal memakai binary portable `realesrgan-ncnn-vulkan`.
+21. **Compress Image**: Perkecil ukuran file gambar JPG, PNG, atau WebP dengan preset dan slider kualitas.
+22. **Resize Image**: Ubah dimensi gambar dalam piksel atau skala cepat dengan opsi kunci rasio aspek.
+23. **Convert Image**: Ubah format gambar antar JPG, PNG, dan WebP tanpa mengubah resolusi.
+24. **Image HD**: Tingkatkan resolusi gambar 2x atau 4x secara lokal memakai binary portable `realesrgan-ncnn-vulkan`.
 
 ## Cara Menjalankan di Windows (1-Klik)
 
@@ -101,8 +103,8 @@ folioz/
 ├── static/
 │   ├── index.html           # Shell UI dan konfigurasi Tailwind
 │   ├── styles.css           # Token visual dan komponen antarmuka
-│   ├── app.js               # Router, registry 22 alat, dan helper client-side bersama
-│   └── tools/               # 13 modul JS modular untuk seluruh 22 alat
+│   ├── app.js               # Router, registry 24 alat, dan helper client-side bersama
+│   └── tools/               # 13 modul JS modular untuk seluruh 24 alat
 └── tmp/                     # Folder sementara proses backend (dibersihkan otomatis, diabaikan Git)
 ```
 
@@ -113,7 +115,7 @@ Seluruh alat inti berjalan langsung hanya dengan `requirements.txt`. Dua binary 
 1. **Real-ESRGAN NCNN Vulkan (untuk alat `Image HD`):**
    - Unduh paket portable `realesrgan-ncnn-vulkan` dari rilis resmi GitHub.
    - Letakkan `realesrgan-ncnn-vulkan.exe` (atau `realesrgan-ncnn-vulkan` di Linux/macOS) beserta folder `models/` di dalam `bin/realesrgan/`.
-   - Jika belum dipasang, alat `Image HD` tetap menampilkan petunjuk pemasangan yang jelas tanpa mengganggu 21 alat lainnya.
+   - Jika belum dipasang, alat `Image HD` tetap menampilkan petunjuk pemasangan yang jelas tanpa mengganggu 23 alat lainnya.
 
 2. **Ghostscript (opsional untuk `Compress PDF`):**
    - Jika `gswin64c` atau `gs` tersedia di PATH, `Compress PDF` memakainya untuk kompresi ekstra.
