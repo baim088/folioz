@@ -16,39 +16,39 @@ Folioz adalah aplikasi web lokal untuk mengolah file PDF dan gambar langsung di 
 
 File diolah langsung di memori browser memakai `pdf-lib`, `pdf.js`, `JSZip`, dan Canvas API:
 
-| Alat | Fungsi |
-| --- | --- |
-| **Merge PDF** | Menggabungkan beberapa file PDF dan mengatur urutan dokumen. |
-| **Split PDF** | Memecah satu PDF berdasarkan interval halaman tetap atau rentang kustom. |
-| **Extract Pages** | Mengambil halaman tertentu menjadi dokumen PDF baru dengan nama file kustom. |
-| **Remove Pages** | Menghapus halaman yang tidak diperlukan dari dokumen PDF. |
-| **Organize PDF** | Mengatur ulang posisi halaman dengan drag-and-drop maupun tombol kontrol. |
-| **Rotate PDF** | Memutar halaman PDF 90, 180, atau 270 derajat per halaman maupun sekaligus. |
-| **Watermark** | Menambahkan watermark teks (warna, sudut, transparansi, mode tile) atau logo PNG dengan pratinjau langsung. |
-| **Page Numbers** | Memberi nomor halaman otomatis dengan format, rentang halaman, warna, posisi, dan margin kustom. |
-| **Crop PDF** | Memotong tepi halaman PDF lewat handle langsung pada pratinjau atau input milimeter. |
-| **Sign PDF** | Membubuhkan tanda tangan dari file PNG atau kanvas gambar ke satu atau banyak halaman. |
-| **Image to PDF** | Mengubah gambar JPG, PNG, atau WebP menjadi PDF dengan opsi rotasi, ukuran kertas, orientasi, dan margin. |
-| **PDF to Image** | Mengekspor halaman PDF ke PNG atau JPG dengan pengaturan DPI dan unduhan ZIP. |
+| Alat              | Fungsi                                                                                                      |
+| ----------------- | ----------------------------------------------------------------------------------------------------------- |
+| **Merge PDF**     | Menggabungkan beberapa file PDF dan mengatur urutan dokumen.                                                |
+| **Split PDF**     | Memecah satu PDF berdasarkan interval halaman tetap atau rentang kustom.                                    |
+| **Extract Pages** | Mengambil halaman tertentu menjadi dokumen PDF baru dengan nama file kustom.                                |
+| **Remove Pages**  | Menghapus halaman yang tidak diperlukan dari dokumen PDF.                                                   |
+| **Organize PDF**  | Mengatur ulang posisi halaman dengan drag-and-drop maupun tombol kontrol.                                   |
+| **Rotate PDF**    | Memutar halaman PDF 90, 180, atau 270 derajat per halaman maupun sekaligus.                                 |
+| **Watermark**     | Menambahkan watermark teks (warna, sudut, transparansi, mode tile) atau logo PNG dengan pratinjau langsung. |
+| **Page Numbers**  | Memberi nomor halaman otomatis dengan format, rentang halaman, warna, posisi, dan margin kustom.            |
+| **Crop PDF**      | Memotong tepi halaman PDF lewat handle langsung pada pratinjau atau input milimeter.                        |
+| **Sign PDF**      | Membubuhkan tanda tangan dari file PNG atau kanvas gambar ke satu atau banyak halaman.                      |
+| **Image to PDF**  | Mengubah gambar JPG, PNG, atau WebP menjadi PDF dengan opsi rotasi, ukuran kertas, orientasi, dan margin.   |
+| **PDF to Image**  | Mengekspor halaman PDF ke PNG atau JPG dengan pengaturan DPI dan unduhan ZIP.                               |
 
 ### Diproses di Server Lokal (FastAPI)
 
 Diproses secara lokal pada `127.0.0.1` tanpa mengunggah file ke internet:
 
-| Alat | Fungsi |
-| --- | --- |
-| **Compress PDF** | Mengecilkan ukuran file PDF dengan preset `Kompresi Ringan`, `Seimbang`, dan `Kompresi Maksimal`. |
-| **Protect PDF** | Mengunci dokumen PDF dengan enkripsi kata sandi AES-256. |
-| **Unlock PDF** | Menghapus proteksi kata sandi dari dokumen PDF yang Anda miliki. |
-| **Compare PDF** | Membandingkan teks dua dokumen PDF per baris beserta ringkasan penambahan, penghapusan, dan kesamaan. |
-| **PDF to Word** | Mengonversi file PDF menjadi dokumen `.docx`. |
-| **PDF to Excel** | Mengekstrak tabel dari halaman PDF menjadi lembar kerja `.xlsx`. |
-| **PDF to Markdown** | Mengekstrak isi dokumen PDF ke format teks `.md` dengan pratinjau dan tombol salin. |
-| **Extract Images** | Mengambil seluruh gambar tertanam di dalam PDF menjadi arsip `.zip`. |
-| **Compress Image** | Mengecilkan ukuran file gambar JPG, PNG, atau WebP dengan preset dan pengatur kualitas. |
-| **Resize Image** | Mengubah dimensi gambar dalam piksel atau skala cepat dengan opsi kunci rasio aspek. |
-| **Convert Image** | Mengubah format gambar antar JPG, PNG, dan WebP tanpa mengubah resolusi. |
-| **Image HD** | Meningkatkan resolusi gambar 2x atau 4x secara lokal memakai binary portable `realesrgan-ncnn-vulkan`. |
+| Alat                | Fungsi                                                                                                 |
+| ------------------- | ------------------------------------------------------------------------------------------------------ |
+| **Compress PDF**    | Mengecilkan ukuran file PDF dengan preset `Kompresi Ringan`, `Seimbang`, dan `Kompresi Maksimal`.      |
+| **Protect PDF**     | Mengunci dokumen PDF dengan enkripsi kata sandi AES-256.                                               |
+| **Unlock PDF**      | Menghapus proteksi kata sandi dari dokumen PDF yang Anda miliki.                                       |
+| **Compare PDF**     | Membandingkan teks dua dokumen PDF per baris beserta ringkasan penambahan, penghapusan, dan kesamaan.  |
+| **PDF to Word**     | Mengonversi file PDF menjadi dokumen `.docx`.                                                          |
+| **PDF to Excel**    | Mengekstrak tabel dari halaman PDF menjadi lembar kerja `.xlsx`.                                       |
+| **PDF to Markdown** | Mengekstrak isi dokumen PDF ke format teks `.md` dengan pratinjau dan tombol salin.                    |
+| **Extract Images**  | Mengambil seluruh gambar tertanam di dalam PDF menjadi arsip `.zip`.                                   |
+| **Compress Image**  | Mengecilkan ukuran file gambar JPG, PNG, atau WebP dengan preset dan pengatur kualitas.                |
+| **Resize Image**    | Mengubah dimensi gambar dalam piksel atau skala cepat dengan opsi kunci rasio aspek.                   |
+| **Convert Image**   | Mengubah format gambar antar JPG, PNG, dan WebP tanpa mengubah resolusi.                               |
+| **Image HD**        | Meningkatkan resolusi gambar 2x atau 4x secara lokal memakai binary portable `realesrgan-ncnn-vulkan`. |
 
 ## Persyaratan Sistem & Dependensi
 
@@ -83,23 +83,27 @@ Tekan `Ctrl+C` pada jendela terminal untuk menghentikan server.
 1. Buat dan aktifkan virtual environment:
 
    **Windows (PowerShell):**
+
    ```powershell
    python -m venv venv
    .\venv\Scripts\Activate.ps1
    ```
 
    **Linux / macOS / WSL:**
+
    ```bash
    python3 -m venv venv
    source venv/bin/activate
    ```
 
 2. Pasang dependensi Python:
+
    ```bash
    pip install -r requirements.txt
    ```
 
 3. Jalankan server FastAPI lokal (satu worker, hanya bisa diakses dari perangkat sendiri):
+
    ```bash
    uvicorn main:app --host 127.0.0.1 --port 8000 --workers 1
    ```
@@ -149,28 +153,28 @@ Backend memakai **lazy import** pada seluruh library berat dan menjalankan tugas
 
 Hasil pengukuran RSS proses server utama (`FastAPI + Uvicorn --workers 1`, diukur pada Windows 64-bit):
 
-| Kondisi Server | Pemakaian RAM (RSS) |
-| --- | --- |
-| Idle setelah startup (`FastAPI + Uvicorn`) | 48,0 MB |
-| Setelah memuat `/` dan `/api/health` | 49,4 MB |
-| Setelah 5 tugas PDF berat (Compress, MD, Word, Excel, Compare) | 49,7 MB |
-| Setelah `Protect PDF` (`pikepdf` dimuat secara lazy) | 55,4 MB |
+| Kondisi Server                                                 | Pemakaian RAM (RSS) |
+| -------------------------------------------------------------- | ------------------- |
+| Idle setelah startup (`FastAPI + Uvicorn`)                     | 48,0 MB             |
+| Setelah memuat `/` dan `/api/health`                           | 49,4 MB             |
+| Setelah 5 tugas PDF berat (Compress, MD, Word, Excel, Compare) | 49,7 MB             |
+| Setelah `Protect PDF` (`pikepdf` dimuat secara lazy)           | 55,4 MB             |
 
 ### Daftar Endpoint API
 
-| Method | Endpoint | Fungsi |
-| --- | --- | --- |
-| `GET` | `/api/health` | Status server dan ketersediaan binary `realesrgan-ncnn-vulkan`. |
-| `POST` | `/api/pdf/compress` | Kompresi PDF (`less`, `recommended`, `extreme`). |
-| `POST` | `/api/pdf/protect` | Enkripsi PDF dengan kata sandi AES-256. |
-| `POST` | `/api/pdf/unlock` | Menghapus kata sandi dari PDF. |
-| `POST` | `/api/pdf/compare` | Membandingkan teks dua file PDF. |
-| `POST` | `/api/convert/pdf-to-md` | Konversi PDF ke Markdown dan teks polos. |
-| `POST` | `/api/convert/pdf-to-docx` | Konversi PDF ke Word (`.docx`). |
-| `POST` | `/api/convert/pdf-to-xlsx` | Ekstraksi tabel/teks PDF ke Excel (`.xlsx`). |
-| `POST` | `/api/convert/pdf-extract-images` | Ekstraksi gambar tertanam dari PDF ke `.zip`. |
-| `POST` | `/api/image/process` | Kompresi, ubah ukuran, dan konversi format gambar. |
-| `POST` | `/api/image/upscale` | Peningkatan resolusi gambar 2x atau 4x (Image HD). |
+| Method | Endpoint                          | Fungsi                                                          |
+| ------ | --------------------------------- | --------------------------------------------------------------- |
+| `GET`  | `/api/health`                     | Status server dan ketersediaan binary `realesrgan-ncnn-vulkan`. |
+| `POST` | `/api/pdf/compress`               | Kompresi PDF (`less`, `recommended`, `extreme`).                |
+| `POST` | `/api/pdf/protect`                | Enkripsi PDF dengan kata sandi AES-256.                         |
+| `POST` | `/api/pdf/unlock`                 | Menghapus kata sandi dari PDF.                                  |
+| `POST` | `/api/pdf/compare`                | Membandingkan teks dua file PDF.                                |
+| `POST` | `/api/convert/pdf-to-md`          | Konversi PDF ke Markdown dan teks polos.                        |
+| `POST` | `/api/convert/pdf-to-docx`        | Konversi PDF ke Word (`.docx`).                                 |
+| `POST` | `/api/convert/pdf-to-xlsx`        | Ekstraksi tabel/teks PDF ke Excel (`.xlsx`).                    |
+| `POST` | `/api/convert/pdf-extract-images` | Ekstraksi gambar tertanam dari PDF ke `.zip`.                   |
+| `POST` | `/api/image/process`              | Kompresi, ubah ukuran, dan konversi format gambar.              |
+| `POST` | `/api/image/upscale`              | Peningkatan resolusi gambar 2x atau 4x (Image HD).              |
 
 ### Keamanan & Pembersihan File Sementara
 
