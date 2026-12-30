@@ -2,8 +2,6 @@
 
 Folioz adalah aplikasi web lokal untuk mengolah file PDF dan gambar langsung di perangkat sendiri. Aplikasi ini dirancang ringan, bekerja 100% offline setelah terpasang, dan memproses seluruh file secara lokal tanpa mengunggahnya ke server eksternal.
 
-Spesifikasi fitur tersedia di `PRD-folioz.md`, sedangkan acuan desain antarmuka berada di `DESIGN.md`.
-
 ## Ringkasan Utama
 
 - **24 alat aktif** untuk mengelola, mengedit, mengonversi, mengamankan PDF, serta mengolah gambar.
@@ -124,8 +122,6 @@ folioz/
 ├── requirements.txt             # Daftar dependensi Python backend
 ├── start.bat                    # Launcher 1-klik Windows (Command Prompt)
 ├── start.ps1                    # Launcher PowerShell dengan opsi -Port dan -NoBrowser
-├── PRD-folioz.md                # Spesifikasi fitur dan arsitektur proyek
-├── DESIGN.md                    # Token visual dan panduan antarmuka
 ├── bin/
 │   └── realesrgan/              # Binary portable realesrgan-ncnn-vulkan + models/ (opsional, diabaikan Git)
 ├── services/
