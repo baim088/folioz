@@ -39,7 +39,15 @@ def _compress_with_ghostscript(gs_bin: str, input_path: Path, output_path: Path,
         f"-sOutputFile={output_path}",
         str(input_path),
     ]
-    result = subprocess.run(cmd, shell=False, capture_output=True, text=True, timeout=180, check=False)
+    result = subprocess.run(
+        cmd,
+        shell=False,
+        capture_output=True,
+        text=True,
+        timeout=180,
+        check=False,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+    )
     return result.returncode == 0 and output_path.exists() and output_path.stat().st_size > 0
 
 

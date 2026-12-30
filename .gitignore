@@ -30,6 +30,9 @@ tmp/*
 *.swp
 *.log
 
+# Portable build output
+dist/
+
 # Portable Real-ESRGAN binaries and models
 bin/realesrgan/*
 !bin/realesrgan/.gitkeep

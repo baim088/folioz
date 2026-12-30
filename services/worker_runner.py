@@ -7,6 +7,16 @@ import sys
 from typing import Any
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+_CREATE_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
+
+def _worker_python() -> str:
+    exe = Path(sys.executable)
+    if exe.name.lower() == "pythonw.exe":
+        sibling = exe.with_name("python.exe")
+        if sibling.is_file():
+            return str(sibling)
+    return str(exe)
 
 
 def _dispatch(task: str, args: dict[str, Any]) -> Any:
@@ -44,7 +54,7 @@ def run_in_worker(task: str, args: dict[str, Any], work_dir: Path, timeout: int 
 
     try:
         proc = subprocess.run(
-            [sys.executable, "-m", "services.worker_runner", str(result_path)],
+            [_worker_python(), "-m", "services.worker_runner", str(result_path)],
             input=payload,
             cwd=str(BASE_DIR),
             capture_output=True,
@@ -52,6 +62,7 @@ def run_in_worker(task: str, args: dict[str, Any], work_dir: Path, timeout: int 
             encoding="utf-8",
             timeout=timeout,
             check=False,
+            creationflags=_CREATE_NO_WINDOW,
         )
     except subprocess.TimeoutExpired as exc:
         result_path.unlink(missing_ok=True)

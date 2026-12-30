@@ -153,7 +153,15 @@ def upscale_image(input_path: Path, output_path: Path, scale: int = 2, model: st
     if models_dir.is_dir():
         cmd.extend(["-m", str(models_dir)])
 
-    result = subprocess.run(cmd, shell=False, capture_output=True, text=True, timeout=240, check=False)
+    result = subprocess.run(
+        cmd,
+        shell=False,
+        capture_output=True,
+        text=True,
+        timeout=240,
+        check=False,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+    )
     if result.returncode != 0 or not output_path.exists() or output_path.stat().st_size == 0:
         err_hint = (result.stderr or result.stdout or "").strip()[:240]
         raise RuntimeError(f"Proses Image HD gagal dijalankan. {err_hint}".strip())
