@@ -1,8 +1,7 @@
+import gc
 from pathlib import Path
 import shutil
 import subprocess
-
-from PIL import Image, ImageOps
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 REALESRGAN_DIR = BASE_DIR / "bin" / "realesrgan"
@@ -48,6 +47,8 @@ def process_image(
     cfg = FORMAT_CONFIG[fmt_key]
     original_size = input_path.stat().st_size
     safe_quality = max(10, min(100, int(quality)))
+
+    from PIL import Image, ImageOps
 
     try:
         with Image.open(input_path) as raw_img:
@@ -95,6 +96,8 @@ def process_image(
         raise
     except Exception as exc:
         raise ValueError("File gambar tidak dapat dibuka atau rusak.") from exc
+    finally:
+        gc.collect()
 
     return {
         "output_path": output_path,
@@ -120,6 +123,8 @@ def upscale_image(input_path: Path, output_path: Path, scale: int = 2, model: st
             "Binary realesrgan-ncnn-vulkan belum terpasang di bin/realesrgan/. "
             "Unduh rilis portable realesrgan-ncnn-vulkan lalu letakkan executable dan folder models/ ke bin/realesrgan/."
         )
+
+    from PIL import Image
 
     try:
         with Image.open(input_path) as img:
@@ -156,6 +161,7 @@ def upscale_image(input_path: Path, output_path: Path, scale: int = 2, model: st
     with Image.open(output_path) as out_img:
         out_w, out_h = out_img.size
 
+    gc.collect()
     return {
         "original_size": input_path.stat().st_size,
         "output_size": output_path.stat().st_size,

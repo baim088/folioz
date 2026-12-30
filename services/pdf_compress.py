@@ -3,10 +3,6 @@ from pathlib import Path
 import shutil
 import subprocess
 
-import pikepdf
-from PIL import Image
-import pymupdf
-
 GS_PRESETS = {
     "extreme": "/screen",
     "recommended": "/ebook",
@@ -48,6 +44,9 @@ def _compress_with_ghostscript(gs_bin: str, input_path: Path, output_path: Path,
 
 
 def _recompress_embedded_images(input_path: Path, temp_path: Path, max_dim: int, quality: int) -> Path:
+    from PIL import Image
+    import pymupdf
+
     doc = pymupdf.open(input_path)
     seen_xrefs: set[int] = set()
     try:
@@ -87,6 +86,8 @@ def _recompress_embedded_images(input_path: Path, temp_path: Path, max_dim: int,
 
 
 def _optimize_with_pikepdf(source_path: Path, output_path: Path) -> None:
+    import pikepdf
+
     try:
         with pikepdf.open(source_path) as pdf:
             pdf.remove_unreferenced_resources()

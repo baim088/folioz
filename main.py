@@ -5,11 +5,7 @@ from fastapi import BackgroundTasks, FastAPI, File, Form, HTTPException, UploadF
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from services.image_tools import find_realesrgan, process_image, upscale_image
-from services.pdf_compare import compare_pdfs
-from services.pdf_compress import compress_pdf
-from services.pdf_convert import extract_images_from_pdf, pdf_to_docx, pdf_to_markdown, pdf_to_xlsx
-from services.pdf_security import protect_pdf, unlock_pdf
+from services.image_tools import find_realesrgan
 from services.temp_files import (
     cleanup_all_tmp,
     cleanup_paths,
@@ -18,6 +14,7 @@ from services.temp_files import (
     save_upload_image,
     save_upload_pdf,
 )
+from services.worker_runner import run_in_worker
 
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
@@ -56,7 +53,11 @@ async def api_compress_pdf(
     try:
         input_path, stem, _ = await save_upload_pdf(file, job_dir)
         output_path = job_dir / f"{stem}-compressed.pdf"
-        stats = compress_pdf(input_path, output_path, level=level)
+        stats = run_in_worker(
+            "compress_pdf",
+            {"input_path": str(input_path), "output_path": str(output_path), "level": level},
+            job_dir,
+        )
     except HTTPException:
         cleanup_paths(job_dir)
         raise
@@ -88,6 +89,8 @@ async def api_protect_pdf(
 ) -> FileResponse:
     job_dir = create_job_dir("protect_")
     try:
+        from services.pdf_security import protect_pdf
+
         input_path, stem, _ = await save_upload_pdf(file, job_dir)
         output_path = job_dir / f"{stem}-protected.pdf"
         protect_pdf(input_path, output_path, password=password)
@@ -117,6 +120,8 @@ async def api_unlock_pdf(
 ) -> FileResponse:
     job_dir = create_job_dir("unlock_")
     try:
+        from services.pdf_security import unlock_pdf
+
         input_path, stem, _ = await save_upload_pdf(file, job_dir)
         output_path = job_dir / f"{stem}-unlocked.pdf"
         was_encrypted = unlock_pdf(input_path, output_path, password=password)
@@ -148,7 +153,16 @@ async def api_compare_pdf(
     try:
         path_a, _, _ = await save_upload_pdf(file_a, job_dir, target_name="a.pdf")
         path_b, _, _ = await save_upload_pdf(file_b, job_dir, target_name="b.pdf")
-        return compare_pdfs(path_a, path_b, file_a.filename or "dokumen-a.pdf", file_b.filename or "dokumen-b.pdf")
+        return run_in_worker(
+            "compare_pdfs",
+            {
+                "path_a": str(path_a),
+                "path_b": str(path_b),
+                "name_a": file_a.filename or "dokumen-a.pdf",
+                "name_b": file_b.filename or "dokumen-b.pdf",
+            },
+            job_dir,
+        )
     except HTTPException:
         raise
     except ValueError as exc:
@@ -164,7 +178,7 @@ async def api_pdf_to_md(file: UploadFile = File(...)) -> dict:
     job_dir = create_job_dir("pdf2md_")
     try:
         input_path, stem, _ = await save_upload_pdf(file, job_dir)
-        result = pdf_to_markdown(input_path)
+        result = run_in_worker("pdf_to_markdown", {"input_path": str(input_path)}, job_dir)
         return {**result, "stem": stem}
     except HTTPException:
         raise
@@ -185,7 +199,11 @@ async def api_pdf_to_docx(
     try:
         input_path, stem, _ = await save_upload_pdf(file, job_dir)
         output_path = job_dir / f"{stem}.docx"
-        pages = pdf_to_docx(input_path, output_path)
+        pages = run_in_worker(
+            "pdf_to_docx",
+            {"input_path": str(input_path), "output_path": str(output_path)},
+            job_dir,
+        )
     except HTTPException:
         cleanup_paths(job_dir)
         raise
@@ -214,7 +232,11 @@ async def api_pdf_to_xlsx(
     try:
         input_path, stem, _ = await save_upload_pdf(file, job_dir)
         output_path = job_dir / f"{stem}.xlsx"
-        stats = pdf_to_xlsx(input_path, output_path)
+        stats = run_in_worker(
+            "pdf_to_xlsx",
+            {"input_path": str(input_path), "output_path": str(output_path)},
+            job_dir,
+        )
     except HTTPException:
         cleanup_paths(job_dir)
         raise
@@ -246,7 +268,11 @@ async def api_pdf_extract_images(
     try:
         input_path, stem, _ = await save_upload_pdf(file, job_dir)
         output_path = job_dir / f"{stem}-images.zip"
-        stats = extract_images_from_pdf(input_path, output_path)
+        stats = run_in_worker(
+            "extract_images_from_pdf",
+            {"input_path": str(input_path), "output_zip_path": str(output_path)},
+            job_dir,
+        )
     except HTTPException:
         cleanup_paths(job_dir)
         raise
@@ -281,6 +307,8 @@ async def api_process_image(
 ) -> FileResponse:
     job_dir = create_job_dir("imgproc_")
     try:
+        from services.image_tools import process_image
+
         input_path, stem, _ = await save_upload_image(file, job_dir)
         stats = process_image(
             input_path,
@@ -325,6 +353,8 @@ async def api_upscale_image(
 ) -> FileResponse:
     job_dir = create_job_dir("upscale_")
     try:
+        from services.image_tools import upscale_image
+
         input_path, stem, _ = await save_upload_image(file, job_dir)
         output_path = job_dir / f"{stem}-{scale}x-hd.png"
         stats = upscale_image(input_path, output_path, scale=scale, model=model)

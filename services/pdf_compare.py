@@ -1,12 +1,12 @@
 import difflib
 from pathlib import Path
 
-import pymupdf
-
 MAX_DIFF_ITEMS = 2500
 
 
 def _extract_lines(pdf_path: Path) -> tuple[list[str], int]:
+    import pymupdf
+
     try:
         doc = pymupdf.open(pdf_path)
     except Exception as exc:

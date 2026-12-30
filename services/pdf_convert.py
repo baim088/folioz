@@ -1,14 +1,10 @@
 from pathlib import Path
 import zipfile
 
-from openpyxl import Workbook
-from pdf2docx import Converter
-import pdfplumber
-import pymupdf
-import pymupdf4llm
-
 
 def _ensure_readable_pdf(input_path: Path) -> int:
+    import pymupdf
+
     try:
         doc = pymupdf.open(input_path)
     except Exception as exc:
@@ -22,6 +18,9 @@ def _ensure_readable_pdf(input_path: Path) -> int:
 
 
 def pdf_to_markdown(input_path: Path) -> dict[str, str | int]:
+    import pymupdf
+    import pymupdf4llm
+
     page_count = _ensure_readable_pdf(input_path)
     md_text = pymupdf4llm.to_markdown(str(input_path))
 
@@ -40,6 +39,8 @@ def pdf_to_markdown(input_path: Path) -> dict[str, str | int]:
 
 
 def pdf_to_docx(input_path: Path, output_path: Path) -> int:
+    from pdf2docx import Converter
+
     page_count = _ensure_readable_pdf(input_path)
     converter = Converter(str(input_path))
     try:
@@ -53,6 +54,9 @@ def pdf_to_docx(input_path: Path, output_path: Path) -> int:
 
 
 def pdf_to_xlsx(input_path: Path, output_path: Path) -> dict[str, int]:
+    from openpyxl import Workbook
+    import pdfplumber
+
     page_count = _ensure_readable_pdf(input_path)
     wb = Workbook()
     default_sheet = wb.active
@@ -97,6 +101,8 @@ def pdf_to_xlsx(input_path: Path, output_path: Path) -> dict[str, int]:
 
 
 def extract_images_from_pdf(input_path: Path, output_zip_path: Path) -> dict[str, int]:
+    import pymupdf
+
     page_count = _ensure_readable_pdf(input_path)
     doc = pymupdf.open(input_path)
     seen_xrefs: set[int] = set()
