@@ -4,10 +4,19 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Folioz | Alat PDF dan Gambar</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    (function () {
+      var saved = null;
+      try { saved = localStorage.getItem("folioz-theme"); } catch (e) {}
+      var theme = saved === "dark" || saved === "light"
+        ? saved
+        : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      document.documentElement.setAttribute("data-theme", theme);
+      document.documentElement.style.colorScheme = theme;
+    })();
+  </script>
+  <link rel="stylesheet" href="/static/vendor/fonts.css">
+  <script src="/static/vendor/tailwindcss.min.js"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -18,19 +27,19 @@
           },
           colors: {
             brand: {
-              DEFAULT: "#007BFF",
-              fill: "#0066D6",
-              dark: "#0056B3",
-              tint: "#EBF3FF"
+              DEFAULT: "var(--color-primary)",
+              fill: "var(--color-primary-fill)",
+              dark: "var(--color-primary-hover)",
+              tint: "var(--color-primary-tint)"
             },
-            surface: "#FFFFFF",
-            subtle: "#F8F8F8",
-            ink: "#212529",
-            muted: "#5C636A",
-            "muted-neutral": "#5C636A",
-            success: "#28A745",
-            warning: "#FFC107",
-            danger: "#DC3545"
+            surface: "var(--color-surface)",
+            subtle: "var(--color-neutral)",
+            ink: "var(--color-on-surface)",
+            muted: "var(--color-muted)",
+            "muted-neutral": "var(--color-muted-on-neutral)",
+            success: "var(--color-success)",
+            warning: "var(--color-warning)",
+            danger: "var(--color-error)"
           },
           borderRadius: {
             sm: "4px",
@@ -42,10 +51,10 @@
     };
   </script>
   <link rel="stylesheet" href="/static/styles.css">
-  <script defer src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script defer src="/static/vendor/lucide.min.js"></script>
+  <script defer src="/static/vendor/pdf-lib.min.js"></script>
+  <script defer src="/static/vendor/pdf.min.js"></script>
+  <script defer src="/static/vendor/jszip.min.js"></script>
   <script type="module" src="/static/app.js"></script>
 </head>
 <body class="flex min-h-[100dvh] flex-col bg-surface text-ink">
@@ -67,11 +76,23 @@
         <div id="top-nav-links" class="flex items-center gap-1"></div>
       </nav>
 
-      <div class="flex items-center justify-self-end lg:hidden">
+      <div class="flex items-center gap-1.5 justify-self-end">
+        <button
+          id="theme-toggle"
+          type="button"
+          class="btn-ghost px-2.5 text-muted-neutral hover:text-ink"
+          aria-label="Aktifkan mode gelap"
+          aria-pressed="false"
+          title="Mode gelap"
+        >
+          <i data-lucide="moon" data-theme-icon-light class="h-[18px] w-[18px]" aria-hidden="true"></i>
+          <i data-lucide="sun" data-theme-icon-dark class="hidden h-[18px] w-[18px]" aria-hidden="true"></i>
+        </button>
+
         <button
           id="mobile-menu-open"
           type="button"
-          class="btn-ghost border border-[#DEE2E6] px-3"
+          class="btn-ghost border border-[#DEE2E6] px-3 lg:hidden"
           aria-expanded="false"
           aria-controls="mobile-nav-drawer"
           aria-label="Buka menu navigasi"

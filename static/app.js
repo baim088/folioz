@@ -22,7 +22,8 @@ import {
   mountResizeImageTool
 } from "/static/tools/image-tools.js";
 
-const PDFJS_WORKER_SRC = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
+const PDFJS_WORKER_SRC = "/static/vendor/pdf.worker.min.js";
+const THEME_STORAGE_KEY = "folioz-theme";
 
 const CATEGORY_ORDER = ["Atur PDF", "Konversi", "Edit PDF", "Optimasi & Keamanan", "Gambar"];
 const NAV_FEATURED_IDS = ["merge", "split", "compress", "pdf-to-docx", "img2pdf"];
@@ -1665,14 +1666,61 @@ function closeMobileDrawer() {
   }
 }
 
+function getCurrentTheme() {
+  return document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+}
+
+function syncThemeToggleUI(theme) {
+  const toggleBtn = document.getElementById("theme-toggle");
+  if (!toggleBtn) return;
+  const isDark = theme === "dark";
+  toggleBtn.setAttribute("aria-pressed", String(isDark));
+  toggleBtn.setAttribute("aria-label", isDark ? "Aktifkan mode terang" : "Aktifkan mode gelap");
+  toggleBtn.setAttribute("title", isDark ? "Mode terang" : "Mode gelap");
+  toggleBtn.querySelector("[data-theme-icon-light]")?.classList.toggle("hidden", isDark);
+  toggleBtn.querySelector("[data-theme-icon-dark]")?.classList.toggle("hidden", !isDark);
+}
+
+function applyTheme(theme, persist = false) {
+  const normalized = theme === "dark" ? "dark" : "light";
+  document.documentElement.setAttribute("data-theme", normalized);
+  document.documentElement.style.colorScheme = normalized;
+  if (persist) {
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, normalized);
+    } catch {
+      // Ignore storage errors in restricted environments.
+    }
+  }
+  syncThemeToggleUI(normalized);
+}
+
 function bindShellControls() {
   const openBtn = document.getElementById("mobile-menu-open");
   const closeBtn = document.getElementById("mobile-menu-close");
   const backdrop = document.getElementById("mobile-nav-backdrop");
   const megaDropdown = document.getElementById("all-tools-dropdown");
   const scrollTopBtn = document.getElementById("footer-scroll-top");
+  const themeToggleBtn = document.getElementById("theme-toggle");
   const searchInput = document.getElementById("home-tool-search");
   const searchReset = document.getElementById("home-search-reset");
+
+  syncThemeToggleUI(getCurrentTheme());
+  themeToggleBtn?.addEventListener("click", () => {
+    applyTheme(getCurrentTheme() === "dark" ? "light" : "dark", true);
+  });
+
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (event) => {
+    let saved = null;
+    try {
+      saved = localStorage.getItem(THEME_STORAGE_KEY);
+    } catch {
+      saved = null;
+    }
+    if (saved !== "dark" && saved !== "light") {
+      applyTheme(event.matches ? "dark" : "light", false);
+    }
+  });
 
   openBtn?.addEventListener("click", openMobileDrawer);
   closeBtn?.addEventListener("click", closeMobileDrawer);
